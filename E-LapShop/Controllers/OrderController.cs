@@ -38,7 +38,7 @@ namespace E_LapShop.Controllers
             }
             else
             {
-                var userId = User.Identity!.Name;
+                var userId = _userManager.GetUserId(User);
                 var userOrders = orders.Where(o => o.UserId == userId);
                 return View("IndexUser", userOrders);  
             }
@@ -50,7 +50,7 @@ namespace E_LapShop.Controllers
             var order = await _orderService.GetByIdAsync(id);
             if (order == null) return NotFound();
 
-            if (!User.IsInRole("Admin") && order.UserId != User.Identity!.Name)
+            if (!User.IsInRole("Admin") && order.UserId != _userManager.GetUserId(User))
                 return Forbid();
 
             return View(order);
@@ -68,7 +68,7 @@ namespace E_LapShop.Controllers
 
             try
             {
-                dto.UserId = User.Identity!.Name!;  
+                dto.UserId = _userManager.GetUserId(User)!;  
                 var createdOrder = await _orderService.CreateAsync(dto);
                 return RedirectToAction(nameof(Index));
             }
@@ -87,7 +87,7 @@ namespace E_LapShop.Controllers
             var order = await _orderService.GetByIdAsync(id);
             if (order == null) return NotFound();
 
-            if (!User.IsInRole("Admin") && order.UserId != User.Identity!.Name)
+            if (!User.IsInRole("Admin") && order.UserId != _userManager.GetUserId(User))
                 return Forbid();
 
             var dto = _mapper.Map<OrderUpdateDto>(order);
@@ -103,7 +103,7 @@ namespace E_LapShop.Controllers
             var order = await _orderService.GetByIdAsync(id);
             if (order == null) return NotFound();
 
-            if (!User.IsInRole("Admin") && order.UserId != User.Identity!.Name)
+            if (!User.IsInRole("Admin") && order.UserId != _userManager.GetUserId(User))
                 return Forbid();
 
             await _orderService.UpdateAsync(dto);
@@ -117,7 +117,7 @@ namespace E_LapShop.Controllers
             var order = await _orderService.GetByIdAsync(id);
             if (order == null) return NotFound();
 
-            if (!User.IsInRole("Admin") && order.UserId != User.Identity!.Name)
+            if (!User.IsInRole("Admin") && order.UserId != _userManager.GetUserId(User))
                 return Forbid();
 
             return View(order);
@@ -130,7 +130,7 @@ namespace E_LapShop.Controllers
             var order = await _orderService.GetByIdAsync(id);
             if (order == null) return NotFound();
 
-            if (!User.IsInRole("Admin") && order.UserId != User.Identity!.Name)
+            if (!User.IsInRole("Admin") && order.UserId != _userManager.GetUserId(User))
                 return Forbid();
 
             await _orderService.DeleteAsync(id);

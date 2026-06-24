@@ -1,9 +1,11 @@
 ﻿using BLL.Models.PaymentDtos;
 using BLL.Services.PaymentServices;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace E_LapShop.Controllers
 {
+        [Authorize(Roles = "Admin")]
         public class PaymentController : Controller
         {
             private readonly IPaymentService _paymentService;
