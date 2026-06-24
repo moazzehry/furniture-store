@@ -113,6 +113,7 @@ namespace E_LapShop.Controllers
         }
 
         // صفحة عرض جميع المستخدمين
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public IActionResult AllUsers()
         {
@@ -120,6 +121,7 @@ namespace E_LapShop.Controllers
         }
 
         // Endpoint للتحقق من جميع المستخدمين في قاعدة البيانات (JSON)
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public async Task<IActionResult> GetAllUsers()
         {
