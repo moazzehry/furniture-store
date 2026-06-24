@@ -1,7 +1,11 @@
+@using BLL.Models.ProductDtos
+@model IEnumerable<ProductDto>
 @{
     ViewData["Title"] = "Services - Furni";
     Layout = "~/Views/Shared/_FurniLayout.cshtml";
 }
+
+@Html.AntiForgeryToken()
 
 <!-- Start Hero Section -->
 <div class="hero">
@@ -21,7 +25,7 @@
 <!-- End Hero Section -->
 
 <!-- Start Why Choose Us Section -->
-<div class="why-choose-section">
+<div class="why-choose-section pb-0">
     <div class="container">
         <div class="row my-5">
             <div class="col-6 col-md-6 col-lg-3 mb-4">
@@ -109,48 +113,248 @@
 <!-- End Why Choose Us Section -->
 
 <!-- Start Product Section -->
-<div class="product-section pt-0">
+<div class="product-section pt-0" style="margin-top: -50px;">
     <div class="container">
         <div class="row">
+            <!-- Start Column 1 -->
             <div class="col-md-12 col-lg-3 mb-5 mb-lg-0">
                 <h2 class="mb-4 section-title">Crafted with excellent material.</h2>
                 <p class="mb-4">Donec vitae odio quis nisl dapibus malesuada. Nullam ac aliquet velit. Aliquam vulputate velit imperdiet dolor tempor tristique. </p>
                 <p><a href="@Url.Action("Shop", "Furni")" class="btn">Explore</a></p>
             </div>
+            <!-- End Column 1 -->
 
-            <div class="col-12 col-md-4 col-lg-3 mb-5 mb-md-0">
-                <a class="product-item" href="@Url.Action("Cart", "Furni")">
-                    <img src="~/furni/images/product-1.png" class="img-fluid product-thumbnail">
-                    <h3 class="product-title">Nordic Chair</h3>
-                    <strong class="product-price">$50.00</strong>
-                    <span class="icon-cross">
-                        <img src="~/furni/images/cross.svg" class="img-fluid">
-                    </span>
-                </a>
-            </div>
+            @if (Model != null)
+            {
+                foreach (var product in Model)
+                {
+                    <div class="col-12 col-md-4 col-lg-3 mb-5 mb-md-0">
+                        <a class="product-item" href="@Url.Action("ProductDetails", "Furni", new { id = product.Id })">
+                            <img src="@(!string.IsNullOrEmpty(product.ImageUrl) ? product.ImageUrl : Url.Content("~/furni/images/product-1.png"))" class="img-fluid product-thumbnail">
+                            <h3 class="product-title">@product.Name</h3>
+                            <strong class="product-price">@product.Price.ToString("F2") EGP</strong>
 
-            <div class="col-12 col-md-4 col-lg-3 mb-5 mb-md-0">
-                <a class="product-item" href="@Url.Action("Cart", "Furni")">
-                    <img src="~/furni/images/product-2.png" class="img-fluid product-thumbnail">
-                    <h3 class="product-title">Kruzo Aero Chair</h3>
-                    <strong class="product-price">$78.00</strong>
-                    <span class="icon-cross">
-                        <img src="~/furni/images/cross.svg" class="img-fluid">
-                    </span>
-                </a>
-            </div>
-
-            <div class="col-12 col-md-4 col-lg-3 mb-5 mb-md-0">
-                <a class="product-item" href="@Url.Action("Cart", "Furni")">
-                    <img src="~/furni/images/product-3.png" class="img-fluid product-thumbnail">
-                    <h3 class="product-title">Ergonomic Chair</h3>
-                    <strong class="product-price">$43.00</strong>
-                    <span class="icon-cross">
-                        <img src="~/furni/images/cross.svg" class="img-fluid">
-                    </span>
-                </a>
-            </div>
+                            @if (!product.IsAvailable || product.Stock <= 0)
+                            {
+                                <div class="unavailable-badge">
+                                    <small class="text-danger fw-bold">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>Currently Unavailable
+                                    </small>
+                                </div>
+                            }
+                            <span class="icon-cross add-to-cart-btn position-absolute" 
+                                  data-product-id="@product.Id" 
+                                  data-product-name="@Html.Raw(product.Name.Replace("\"", "&quot;"))"
+                                  data-product-price="@product.Price"
+                                  onclick="event.preventDefault(); event.stopPropagation(); addToCartFromButton(this);"
+                                  style="cursor: pointer; @((!product.IsAvailable || product.Stock <= 0) ? "pointer-events: none; opacity: 0.5;" : "")">
+                                <img src="~/furni/images/cross.svg" class="img-fluid">
+                            </span>
+                        </a>
+                    </div>
+                }
+            }
         </div>
     </div>
 </div>
 <!-- End Product Section -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize wishlist states and cart count
+    loadWishlistStates();
+    updateCartCount();
+    
+    // Wishlist button click handlers
+    document.querySelectorAll('.wishlist-btn').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const productId = this.dataset.productId;
+            const icon = this.querySelector('.wishlist-icon');
+            const isInWishlist = icon.classList.contains('text-danger');
+            
+            if (isInWishlist) {
+                removeFromWishlist(productId, icon);
+            } else {
+                addToWishlist(productId, icon);
+            }
+        });
+    });
+
+    // Add to cart button handlers (delegated)
+    $(document).on('click', '.add-to-cart-btn', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        addToCartFromButton(this);
+    });
+});
+
+function addToCartFromButton(element) {
+    if (element.style.pointerEvents === 'none') {
+        showToast('هذا المنتج غير متوفر حالياً', 'error');
+        return;
+    }
+    
+    const productId = element.getAttribute('data-product-id');
+    const productName = element.getAttribute('data-product-name');
+    
+    if (!productId || productId === '0') {
+        console.error('Invalid product ID:', productId);
+        showToast('خطأ: معرف المنتج غير صحيح', 'error');
+        return;
+    }
+    
+    addToCartShop(parseInt(productId), productName);
+}
+
+function addToCartShop(productId, productName) {
+    const token = $('input[name="__RequestVerificationToken"]').val();
+    
+    $.ajax({
+        url: '/Cart/AddToCart',
+        type: 'POST',
+        data: {
+            ProductId: parseInt(productId),
+            Quantity: 1,
+            __RequestVerificationToken: token
+        },
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .done(function(data) {
+        if (data.success) {
+            showToast(`تمت إضافة '${productName}' إلى عربة التسوق بنجاح!`, 'success');
+            updateCartCount();
+        } else {
+            if (data.message && (data.message.includes('log in') || data.message.includes('تسجيل الدخول'))) {
+                showToast('تعذر إضافة المنتج للسلة، يرجى تسجيل الدخول', 'danger');
+            } else {
+                showToast(data.message || 'فشل في إضافة المنتج للسلة', 'error');
+            }
+        }
+    })
+    .fail(function(xhr, status, error) {
+        console.error('Error adding to cart:', error);
+        showToast('حدث خطأ أثناء إضافة المنتج للسلة', 'error');
+    });
+}
+
+function loadWishlistStates() {
+    document.querySelectorAll('.wishlist-btn').forEach(button => {
+        const productId = button.dataset.productId;
+        
+        fetch(`/Wishlist/IsInWishlist?productId=${productId}`)
+            .then(response => response.json())
+            .then(data => {
+                const icon = button.querySelector('.wishlist-icon');
+                if (data.isInWishlist) {
+                    icon.classList.remove('text-muted');
+                    icon.classList.add('text-danger');
+                }
+            })
+            .catch(error => console.error('Error checking wishlist status:', error));
+    });
+}
+
+function addToWishlist(productId, icon) {
+    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+    $.post('/Wishlist/AddToWishlist', { productId: parseInt(productId), __RequestVerificationToken: token })
+        .done(function(data) {
+            if (data && data.success) {
+                icon.classList.remove('text-muted');
+                icon.classList.add('text-danger');
+                updateWishlistCount();
+                showToast('تم إضافة المنتج إلى قائمة الرغبات!', 'success');
+            } else {
+                if (data && data.message && (data.message.includes('log in') || data.message.includes('تسجيل الدخول'))) {
+                    showToast('تعذر إضافة المنتج إلى المفضلة، يرجى تسجيل الدخول', 'danger');
+                } else if (data && data.message && data.message.toLowerCase().includes('already in your wishlist')){
+                    showToast('المنتج موجود بالفعل في قائمة الرغبات', 'info');
+                } else {
+                    showToast((data && data.message) || 'فشل في إضافة المنتج إلى قائمة الرغبات', 'error');
+                }
+            }
+        })
+        .fail(function(jqXHR, textStatus, errorThrown) {
+            console.error('Error adding to wishlist:', textStatus, errorThrown, jqXHR.responseText);
+            showToast('حدث خطأ أثناء الإضافة', 'error');
+        });
+}
+
+function removeFromWishlist(productId, icon) {
+    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+    $.post('/Wishlist/RemoveFromWishlist', { productId: parseInt(productId), __RequestVerificationToken: token })
+        .done(function(data) {
+            if (data && data.success) {
+                icon.classList.remove('text-danger');
+                icon.classList.add('text-muted');
+                updateWishlistCount();
+                showToast('تم إزالة المنتج من قائمة الرغبات!', 'success');
+            } else {
+                showToast((data && data.message) || 'فشل في إزالة المنتج من قائمة الرغبات', 'error');
+            }
+        })
+        .fail(function(jqXHR, textStatus, errorThrown) {
+            console.error('Error removing from wishlist:', textStatus, errorThrown, jqXHR.responseText);
+            showToast('حدث خطأ أثناء الإزالة', 'error');
+        });
+}
+
+function updateWishlistCount() {
+    fetch('/Wishlist/GetCount')
+        .then(response => response.json())
+        .then(data => {
+            const wishlistBadge = document.querySelector('#wishlist-count');
+            if (wishlistBadge) {
+                wishlistBadge.textContent = data.count;
+                if (data.count > 0) {
+                    wishlistBadge.style.display = 'inline';
+                } else {
+                    wishlistBadge.style.display = 'none';
+                }
+            }
+        })
+        .catch(error => console.error('Error updating wishlist count:', error));
+}
+
+function updateCartCount() {
+    fetch('/Cart/GetCartCount')
+        .then(response => response.json())
+        .then(data => {
+            const cartBadge = document.querySelector('#cart-count');
+            if (cartBadge) {
+                cartBadge.textContent = data.count;
+                if (data.count > 0) {
+                    cartBadge.style.display = 'inline';
+                } else {
+                    cartBadge.style.display = 'none';
+                }
+            }
+        })
+        .catch(error => console.error('Error updating cart count:', error));
+}
+
+function showToast(message, type) {
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type === 'success' ? 'success' : (type === 'info' ? 'info' : 'danger')} position-fixed`;
+    toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    toast.innerHTML = `
+        <div class="d-flex align-items-center">
+            <i class="fas fa-${type === 'success' ? 'check-circle' : (type === 'info' ? 'info-circle' : 'exclamation-circle')} me-2"></i>
+            <span>${message}</span>
+            <button type="button" class="btn-close ms-auto" onclick="this.parentElement.parentElement.remove()"></button>
+        </div>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        if (toast.parentElement) {
+            toast.remove();
+        }
+    }, 3000);
+}
+</script>

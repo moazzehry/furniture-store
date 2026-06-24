@@ -18,14 +18,16 @@ namespace E_LapShop.Controllers
         private readonly IProductService _productService;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly ILogger<CartController> _logger;
+        private readonly BLL.Services.CouponServices.ICouponService _couponService;
 
-        public CartController(ICartItemService cartItemService, IOrderService orderService, IProductService productService, UserManager<ApplicationUser> userManager, ILogger<CartController> logger)
+        public CartController(ICartItemService cartItemService, IOrderService orderService, IProductService productService, UserManager<ApplicationUser> userManager, ILogger<CartController> logger, BLL.Services.CouponServices.ICouponService couponService)
         {
             _cartItemService = cartItemService;
             _orderService = orderService;
             _productService = productService;
             _userManager = userManager;
             _logger = logger;
+            _couponService = couponService;
         }
 
         public async Task<IActionResult> Index()
@@ -330,6 +332,13 @@ namespace E_LapShop.Controllers
                     }
                     
                     // Clear discount session data
+                    var couponCode = HttpContext.Session.GetString("CouponCode");
+                    if (!string.IsNullOrEmpty(couponCode))
+                    {
+                        // Increment the coupon's current usage count in the database
+                        await _couponService.IncrementUsageAsync(couponCode);
+                    }
+
                     HttpContext.Session.Remove("CouponCode");
                     HttpContext.Session.Remove("DiscountPercentage");
                     HttpContext.Session.Remove("DiscountAmount");
@@ -397,37 +406,30 @@ namespace E_LapShop.Controllers
             {
                 var userId = _userManager.GetUserId(User);
                 if (userId == null)
-                {
-                    return Json(new { success = false, message = "Please log in to apply a coupon." });
-                }
+                    return Json(new { success = false, message = "يرجى تسجيل الدخول أولاً" });
 
                 if (string.IsNullOrWhiteSpace(couponCode))
-                {
-                    return Json(new { success = false, message = "Please enter a coupon code." });
-                }
+                    return Json(new { success = false, message = "الرجاء إدخال كود الكوبون" });
 
-                // Accept ITI10, ITI20, ITI30, ITI40, ITI50, ITI60 only
-                var regex = new System.Text.RegularExpressions.Regex(@"^ITI(10|20|30|40|50|60)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                var match = regex.Match(couponCode);
-
-                if (!match.Success)
+                // Validate coupon from database (checks IsActive, ExpiryDate, MaxUsage)
+                var isValid = await _couponService.ValidateCouponAsync(couponCode);
+                if (!isValid)
                 {
-                    // Clear any existing coupon session data for invalid coupons
                     HttpContext.Session.Remove("CouponCode");
                     HttpContext.Session.Remove("DiscountPercentage");
                     HttpContext.Session.Remove("DiscountAmount");
-                    
-                    return Json(new { success = false, message = "Invalid coupon code. Allowed: ITI10, ITI20, ITI30, ITI40, ITI50, ITI60." });
+                    return Json(new { success = false, message = "الكوبون غير صالح أو منتهي الصلاحية أو تم استنفاد الحد الأقصى للاستخدام" });
                 }
 
-                var discountPercentage = int.Parse(match.Groups[1].Value);
+                var dbCoupon = await _couponService.GetByCodeAsync(couponCode);
+                var discountPercentage = dbCoupon!.DiscountPercentage;
                 var discountRate = discountPercentage / 100.0m;
 
                 var cartTotal = await _cartItemService.GetCartTotalAsync(userId);
                 var discountAmount = cartTotal * discountRate;
                 var newTotal = cartTotal - discountAmount;
 
-                // Store discount information in session
+                // Store discount in session
                 HttpContext.Session.SetString("CouponCode", couponCode.ToUpper());
                 HttpContext.Session.SetString("DiscountPercentage", discountPercentage.ToString());
                 HttpContext.Session.SetString("DiscountAmount", discountAmount.ToString("F2"));
@@ -435,7 +437,7 @@ namespace E_LapShop.Controllers
                 return Json(new
                 {
                     success = true,
-                    message = $"Coupon '{couponCode.ToUpper()}' applied successfully! ({discountPercentage}% OFF)",
+                    message = $"تم تفعيل كوبون '{couponCode.ToUpper()}' بنجاح! نسبة الخصم: {discountPercentage}%",
                     discountAmount = discountAmount,
                     newTotal = newTotal
                 });
@@ -443,7 +445,7 @@ namespace E_LapShop.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error applying coupon {couponCode}", couponCode);
-                return Json(new { success = false, message = "An error occurred while applying the coupon." });
+                return Json(new { success = false, message = "حدث خطأ أثناء تفعيل الكوبون" });
             }
         }
 

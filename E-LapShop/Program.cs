@@ -50,6 +50,8 @@ namespace E_LapShop
             builder.Services.AddScoped<ICartItemService, CartItemService>();
             builder.Services.AddScoped<IWishlistService, WishlistService>();
             builder.Services.AddScoped<IEmailService, EmailService>();
+            builder.Services.AddScoped<BLL.Services.CouponServices.ICouponService, BLL.Services.CouponServices.CouponService>();
+            builder.Services.AddScoped<DAL.Presistance.Repositories.Coupons.ICouponRepository, DAL.Presistance.Repositories.Coupons.CouponRepository>();
 
             // Add in-memory cache and session for storing coupon/discount info
             builder.Services.AddDistributedMemoryCache();
@@ -98,6 +100,10 @@ namespace E_LapShop
             app.UseAuthentication();
             app.UseAuthorization();
 
+            // Map attribute routes first
+            app.MapControllers();
+            
+            // Then map conventional routes
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Furni}/{action=Index}/{id?}");

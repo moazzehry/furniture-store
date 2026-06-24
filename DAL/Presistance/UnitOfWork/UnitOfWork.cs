@@ -23,7 +23,7 @@ namespace DAL.Presistance.UnitOfWork
         public ICartItemRepository CartItems { get; }
         public IPaymentRepository Payments { get; }
         public IWishlistRepository Wishlists { get; }
-
+        public DAL.Presistance.Repositories.Coupons.ICouponRepository Coupons { get; }
         public UnitOfWork(
             ApplicationDbContext context,
             IProductRepository productRepo,
@@ -31,7 +31,8 @@ namespace DAL.Presistance.UnitOfWork
             IOrderRepository orderRepo,
             ICartItemRepository cartItemRepo,
             IPaymentRepository payments,
-            IWishlistRepository wishlists)
+            IWishlistRepository wishlists,
+            DAL.Presistance.Repositories.Coupons.ICouponRepository coupons)
         {
             _context = context;
             Products = productRepo;
@@ -40,6 +41,7 @@ namespace DAL.Presistance.UnitOfWork
             CartItems = cartItemRepo;
             Payments = payments;
             Wishlists = wishlists;
+            Coupons = coupons;
         }
 
         public async Task<int> CompleteAsync()
@@ -54,10 +56,11 @@ namespace DAL.Presistance.UnitOfWork
                 // نعيد 0 للإشارة إلى عدم تأثر أي صفوف
                 return 0;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // في حالة أي خطأ آخر
-                return 0;
+                Console.WriteLine("EF ERROR: " + ex.ToString());
+                throw;
             }
         }
 

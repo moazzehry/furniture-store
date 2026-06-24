@@ -197,7 +197,7 @@
             <div class="border-top copyright">
                 <div class="row pt-4">
                     <div class="col-lg-6">
-                        <p class="mb-2 text-center text-lg-start">Copyright &copy;<script>document.write(new Date().getFullYear());</script>. All Rights Reserved. &mdash; Designed with love by <a href="https://untree.co">Untree.co</a> Distributed By <a href="https://themewagon.com">ThemeWagon</a></p>
+                        <p class="mb-2 text-center text-lg-start">Copyright &copy;<script>document.write(new Date().getFullYear());</script>. All Rights Reserved.</p>
                     </div>
 
                     <div class="col-lg-6 text-center text-lg-end">
@@ -608,6 +608,105 @@
                     });
             }
         });
+
+        // ==========================================
+        // نظام تحويل العملات الديناميكي بناءً على إعدادات الإدمن
+        // ==========================================
+        (function() {
+            // بيانات العملات الثابتة (نفس الموجودة في الإعدادات)
+            const CURRENCIES = {
+                EGP: { name: 'جنيه مصري',      symbol: 'EGP', rates: { USD: 0.021, EUR: 0.019, SAR: 0.078, GBP: 0.016, AED: 0.077, KWD: 0.006, QAR: 0.076, EGP: 1 } },
+                SAR: { name: 'ريال سعودي',      symbol: 'SAR', rates: { USD: 0.267, EUR: 0.245, EGP: 12.84, GBP: 0.210, AED: 0.980, KWD: 0.082, QAR: 0.972, SAR: 1 } },
+                USD: { name: 'دولار أمريكي',    symbol: '$',   rates: { SAR: 3.75,  EUR: 0.920, EGP: 48.50, GBP: 0.786, AED: 3.673, KWD: 0.308, QAR: 3.640, USD: 1 } },
+                EUR: { name: 'يورو',            symbol: '€',   rates: { USD: 1.087, SAR: 4.080, EGP: 52.70, GBP: 0.854, AED: 3.991, KWD: 0.335, QAR: 3.956, EUR: 1 } },
+                GBP: { name: 'جنيه إسترليني',  symbol: '£',   rates: { USD: 1.272, EUR: 1.171, EGP: 61.70, SAR: 4.769, AED: 4.671, KWD: 0.392, QAR: 4.628, GBP: 1 } },
+                AED: { name: 'درهم إماراتي',   symbol: 'AED', rates: { USD: 0.272, EUR: 0.251, EGP: 13.20, SAR: 1.020, GBP: 0.214, KWD: 0.084, QAR: 0.991, AED: 1 } },
+                KWD: { name: 'دينار كويتي',    symbol: 'KWD', rates: { USD: 3.246, EUR: 2.986, EGP: 157.4, SAR: 12.15, GBP: 2.553, AED: 11.92, QAR: 11.81, KWD: 1 } },
+                QAR: { name: 'ريال قطري',      symbol: 'QAR', rates: { USD: 0.275, EUR: 0.253, EGP: 13.34, SAR: 1.029, GBP: 0.216, AED: 1.009, KWD: 0.085, QAR: 1 } },
+            };
+
+            function formatPrice(value, symbol, code) {
+                // وضع الرمز قبل العملات الأجنبية وبعد العملات العربية
+                const isArabic = ['EGP', 'SAR', 'AED', 'KWD', 'QAR'].includes(code);
+                return isArabic ? `${value.toFixed(2)} ${symbol}` : `${symbol}${value.toFixed(2)}`;
+            }
+
+            function applyCurrency() {
+                try {
+                    const saved = localStorage.getItem('adminStoreSettings');
+                    if (!saved) return; // لا يوجد إعدادات، ابق على EGP الافتراضي
+
+                    const settings = JSON.parse(saved);
+                    const targetCode = settings.general?.currency;
+                    
+                    if (!targetCode || targetCode === 'EGP') return; // لا حاجة للتحويل
+
+                    const targetCurrency = CURRENCIES[targetCode];
+                    if (!targetCurrency) return;
+
+                    // جلب سعر التحويل من EGP إلى العملة المستهدفة
+                    const exchangeRate = CURRENCIES['EGP'].rates[targetCode];
+                    if (!exchangeRate) return;
+
+                    // البحث عن جميع عناصر السعر في الصفحة وتحديثها
+                    // تبحث عن أي عنصر يحتوي على نص "EGP" وتقوم باستبداله
+                    const priceElements = document.querySelectorAll('.product-price, .current-price, .original-price, #cart-total, #cart-subtotal, td:nth-child(4), td:nth-child(6)');
+                    
+                    priceElements.forEach(el => {
+                        // إذا تم تحويله مسبقاً، تجاهله (تجنب التحويل المزدوج)
+                        if (el.dataset.converted === 'true') return;
+
+                        const text = el.innerText || el.textContent;
+                        
+                        // استخراج الرقم من النص (يفترض أن السعر الأصلي هو EGP)
+                        if (text.includes('EGP')) {
+                            const numStr = text.replace(/[^\d.-]/g, '');
+                            if (numStr && !isNaN(numStr)) {
+                                const originalPrice = parseFloat(numStr);
+                                const newPrice = originalPrice * exchangeRate;
+                                
+                                // حفظ السعر الأصلي لربما نحتاجه
+                                el.dataset.originalPrice = originalPrice;
+                                el.dataset.converted = 'true';
+                                
+                                // تحديث النص بالشكل الجديد
+                                el.textContent = formatPrice(newPrice, targetCurrency.symbol, targetCode);
+                            }
+                        }
+                    });
+
+                } catch (e) {
+                    console.error('Error applying currency conversion:', e);
+                }
+            }
+
+            // تطبيق التحويل فوراً عند تحميل الصفحة، وأيضاً عند حدوث تغييرات عبر AJAX (مثل السلة)
+            document.addEventListener('DOMContentLoaded', applyCurrency);
+            
+            // مراقبة تغييرات السلة (MutationObserver) لتحديث الأسعار الجديدة
+            const observer = new MutationObserver((mutations) => {
+                let shouldApply = false;
+                mutations.forEach(mut => {
+                    // Ignore mutations that are just our own dataset updates
+                    if (mut.target.dataset && mut.target.dataset.converted === 'true') return;
+                    if (mut.addedNodes.length > 0 || mut.type === 'characterData') {
+                        shouldApply = true;
+                    }
+                });
+                if (shouldApply) {
+                    observer.disconnect(); // إيقاف المراقبة مؤقتاً لتجنب الحلقات اللانهائية
+                    applyCurrency();
+                    observer.observe(document.body, { childList: true, subtree: true, characterData: true }); // إعادة المراقبة
+                }
+            });
+
+            // بدء المراقبة
+            window.addEventListener('load', () => {
+                observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+                applyCurrency(); // تطبيقه مرة أخرى كاحتياط
+            });
+            
+        })();
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

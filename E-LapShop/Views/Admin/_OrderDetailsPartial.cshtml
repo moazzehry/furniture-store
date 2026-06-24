@@ -1,0 +1,189 @@
+@using BLL.Models.OrderDtos
+@model OrderDetailsDto
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="fas fa-user me-2"></i>معلومات العميل</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>الاسم:</strong> @(!string.IsNullOrEmpty(Model.UserFullName) ? Model.UserFullName : "غير محدد")</p>
+                <p><strong>البريد الإلكتروني:</strong> @(!string.IsNullOrEmpty(Model.UserEmail) ? Model.UserEmail : "غير محدد")</p>
+                <p><strong>رقم العميل:</strong> @Model.UserId</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="fas fa-credit-card me-2"></i>معلومات الدفع</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>طريقة الدفع:</strong> 
+                    @{
+                        var paymentMethod = Model.PaymentMethod?.ToLower() ?? "unknown";
+                        var paymentText = paymentMethod switch
+                        {
+                            "creditcard" => "بطاقة ائتمان",
+                            "cashondelivery" => "الدفع عند الاستلام",
+                            "banktransfer" => "تحويل بنكي",
+                            "paypal" => "PayPal",
+                            _ => Model.PaymentMethod ?? "غير محدد"
+                        };
+                    }
+                    @paymentText
+                </p>
+                <p><strong>حالة الدفع:</strong> 
+                    @{
+                        var paymentStatus = Model.PaymentStatus?.ToLower() ?? "unknown";
+                        var statusText = paymentStatus switch
+                        {
+                            "paid" or "completed" => "مدفوع",
+                            "pending" => "في الانتظار",
+                            "failed" => "فشل",
+                            _ => Model.PaymentStatus ?? "غير محدد"
+                        };
+                        var statusClass = paymentStatus switch
+                        {
+                            "paid" or "completed" => "text-success",
+                            "pending" => "text-warning",
+                            "failed" => "text-danger",
+                            _ => "text-muted"
+                        };
+                    }
+                    <span class="@statusClass">@statusText</span>
+                </p>
+                <p><strong>المبلغ الإجمالي:</strong> <span class="text-success fw-bold">@Model.TotalAmount.ToString("F2") EGP</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="fas fa-shopping-bag me-2"></i>عناصر الطلب</h6>
+            </div>
+            <div class="card-body">
+                @if (Model.Items != null && Model.Items.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>المنتج</th>
+                                    <th>الكمية</th>
+                                    <th>السعر</th>
+                                    <th>الإجمالي</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Items)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                @if (!string.IsNullOrEmpty(item.ProductImageUrl))
+                                                {
+                                                    <img src="@item.ProductImageUrl" alt="@item.ProductName" class="me-2" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;">
+                                                }
+                                                <div>
+                                                    <strong>@item.ProductName</strong>
+                                                    @if (!string.IsNullOrEmpty(item.ProductBrand))
+                                                    {
+                                                        <br><small class="text-muted">@item.ProductBrand</small>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>@item.Quantity</td>
+                                        <td>@item.Price.ToString("F2") EGP</td>
+                                        <td><strong>@((item.Quantity * item.Price).ToString("F2")) EGP</strong></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted text-center">لا توجد عناصر في هذا الطلب</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="fas fa-info-circle me-2"></i>معلومات الطلب</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>رقم الطلب:</strong> #@Model.Id</p>
+                        <p><strong>تاريخ الطلب:</strong> @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</p>
+                        <p><strong>عدد المنتجات:</strong> <span class="badge bg-info">@(Model.Items?.Count() ?? 0) منتج</span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>حالة الطلب:</strong> 
+                            @{
+                                var orderStatusClass = Model.Status?.ToLower() switch
+                                {
+                                    "pending" => "badge bg-warning",
+                                    "processing" => "badge bg-info",
+                                    "shipped" => "badge bg-primary",
+                                    "delivered" => "badge bg-success",
+                                    "cancelled" => "badge bg-danger",
+                                    _ => "badge bg-secondary"
+                                };
+                                var orderStatusText = Model.Status?.ToLower() switch
+                                {
+                                    "pending" => "في الانتظار",
+                                    "processing" => "قيد المعالجة",
+                                    "shipped" => "تم الشحن",
+                                    "delivered" => "تم التسليم",
+                                    "cancelled" => "ملغي",
+                                    _ => Model.Status ?? "غير محدد"
+                                };
+                            }
+                            <span class="@orderStatusClass">@orderStatusText</span>
+                        </p>
+                        <p><strong>إجمالي الكمية:</strong> @(Model.Items?.Sum(i => i.Quantity) ?? 0) قطعة</p>
+                    </div>
+                </div>
+                
+                @if (!string.IsNullOrEmpty(Model.ShippingAddress))
+                {
+                    <hr>
+                    <div class="row">
+                        <div class="col-12">
+                            <p><strong><i class="fas fa-map-marker-alt me-2"></i>عنوان الشحن:</strong></p>
+                            <div class="alert alert-light">
+                                @Model.ShippingAddress
+                            </div>
+                        </div>
+                    </div>
+                }
+                
+                @if (!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <hr>
+                    <div class="row">
+                        <div class="col-12">
+                            <p><strong><i class="fas fa-sticky-note me-2"></i>ملاحظات:</strong></p>
+                            <div class="alert alert-info">
+                                @Model.Notes
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

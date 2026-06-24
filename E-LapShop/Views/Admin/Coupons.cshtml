@@ -1,0 +1,250 @@
+@model IEnumerable<BLL.Models.CouponDtos.CouponDto>
+
+@{
+    ViewData["Title"] = "إدارة الكوبونات";
+    Layout = "~/Views/Admin/_AdminLayout.cshtml";
+}
+
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="h3 mb-0 text-gray-800">إدارة الكوبونات</h2>
+    <a href="#" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#createCouponModal">
+        <i class="fas fa-plus fa-sm text-white-50 me-1"></i> إضافة كوبون جديد
+    </a>
+</div>
+
+<!-- Coupons Table -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">قائمة الكوبونات</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered text-center" id="couponsTable" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>الكود</th>
+                        <th>نسبة الخصم (%)</th>
+                        <th>تاريخ الانتهاء</th>
+                        <th>الاستخدام الحالي / الحد الأقصى</th>
+                        <th>الحالة</th>
+                        <th>تاريخ الإنشاء</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if(Model != null && Model.Any())
+                    {
+                        foreach (var coupon in Model)
+                        {
+                            <tr>
+                                <td><span class="badge bg-secondary p-2">@coupon.Code</span></td>
+                                <td>@coupon.DiscountPercentage %</td>
+                                <td>@(coupon.ExpiryDate.HasValue ? coupon.ExpiryDate.Value.ToString("yyyy-MM-dd") : "مستمر")</td>
+                                <td>@coupon.CurrentUsage / @(coupon.MaxUsage.HasValue ? coupon.MaxUsage.Value.ToString() : "∞")</td>
+                                <td>
+                                    @if (coupon.IsActive)
+                                    {
+                                        <span class="badge bg-success">نشط</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">غير نشط</span>
+                                    }
+                                </td>
+                                <td>@coupon.CreatedAt.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <button class="btn btn-sm btn-info text-white" title="تعديل" 
+                                            onclick="editCoupon(@coupon.Id, '@coupon.Code', @coupon.DiscountPercentage, '@(coupon.ExpiryDate?.ToString("yyyy-MM-dd") ?? "")', @(coupon.MaxUsage ?? 0), @(coupon.IsActive ? "true" : "false"))">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <form asp-action="ToggleCoupon" method="post" style="display:inline">
+                                        <input type="hidden" name="id" value="@coupon.Id" />
+                                        @if (coupon.IsActive)
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-warning" title="تعطيل الكوبون">
+                                                <i class="fas fa-ban"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="btn btn-sm btn-success" title="تفعيل الكوبون">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                        }
+                                    </form>
+                                    <button class="btn btn-sm btn-danger" title="حذف" onclick="deleteCoupon(@coupon.Id, '@coupon.Code')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center">لا توجد كوبونات مضافة حالياً.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create Coupon Modal -->
+<div class="modal fade" id="createCouponModal" tabindex="-1" aria-labelledby="createCouponModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createCouponModalLabel">إضافة كوبون خصم جديد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="CreateCoupon" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">كود الخصم (Code)</label>
+                        <input type="text" name="Code" class="form-control" required placeholder="مثال: WINTER20" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">نسبة الخصم %</label>
+                        <input type="number" name="DiscountPercentage" class="form-control" min="1" max="100" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">تاريخ الانتهاء (اختياري)</label>
+                        <input type="date" name="ExpiryDate" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">الحد الأقصى لعدد الاستخدامات (اختياري)</label>
+                        <input type="number" name="MaxUsage" class="form-control" min="1" />
+                    </div>
+                    <div class="mb-3">
+                        <input type="hidden" name="IsActive" id="createIsActiveHidden" value="true" />
+                        <button type="button" id="createIsActiveBtn"
+                                class="btn btn-success w-100"
+                                onclick="toggleCreateStatus()">
+                            كوبون نشط
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">حفظ الكوبون</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Coupon Modal -->
+<div class="modal fade" id="editCouponModal" tabindex="-1" aria-labelledby="editCouponModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editCouponModalLabel">تعديل الكوبون</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="UpdateCoupon" method="post">
+                <input type="hidden" name="Id" id="editCouponId" />
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">كود الخصم</label>
+                        <input type="text" name="Code" id="editCouponCode" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">نسبة الخصم %</label>
+                        <input type="number" name="DiscountPercentage" id="editCouponDiscount" class="form-control" min="1" max="100" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">تاريخ الانتهاء</label>
+                        <input type="date" name="ExpiryDate" id="editCouponExpiry" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">الحد الأقصى لعدد الاستخدامات</label>
+                        <input type="number" name="MaxUsage" id="editCouponMax" class="form-control" min="1" />
+                    </div>
+                    <div class="mb-3">
+                        <input type="hidden" name="IsActive" id="editIsActiveHidden" value="true" />
+                        <button type="button" id="editIsActiveBtn"
+                                class="btn btn-success w-100"
+                                onclick="toggleEditStatus()">
+                            كوبون نشط
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Coupon Form -->
+<form id="deleteCouponForm" asp-action="DeleteCoupon" method="post" style="display: none;">
+    <input type="hidden" name="id" id="deleteCouponId" />
+</form>
+
+@section Scripts {
+    <script>
+        function editCoupon(id, code, discount, expiryDate, maxUsage, isActive) {
+            document.getElementById('editCouponId').value = id;
+            document.getElementById('editCouponCode').value = code;
+            document.getElementById('editCouponDiscount').value = discount;
+            document.getElementById('editCouponExpiry').value = expiryDate;
+            document.getElementById('editCouponMax').value = maxUsage > 0 ? maxUsage : '';
+
+            // Set IsActive button state
+            var btn = document.getElementById('editIsActiveBtn');
+            var hidden = document.getElementById('editIsActiveHidden');
+            if (isActive === true || isActive === 'true') {
+                btn.className = 'btn btn-success w-100';
+                btn.textContent = 'كوبون نشط';
+                hidden.value = 'true';
+            } else {
+                btn.className = 'btn btn-secondary w-100';
+                btn.textContent = 'غير نشط';
+                hidden.value = 'false';
+            }
+
+            var editModal = new bootstrap.Modal(document.getElementById('editCouponModal'));
+            editModal.show();
+        }
+
+        function toggleCreateStatus() {
+            var btn = document.getElementById('createIsActiveBtn');
+            var hidden = document.getElementById('createIsActiveHidden');
+            if (hidden.value === 'true') {
+                hidden.value = 'false';
+                btn.className = 'btn btn-secondary w-100';
+                btn.textContent = 'غير نشط';
+            } else {
+                hidden.value = 'true';
+                btn.className = 'btn btn-success w-100';
+                btn.textContent = 'كوبون نشط';
+            }
+        }
+
+        function toggleEditStatus() {
+            var btn = document.getElementById('editIsActiveBtn');
+            var hidden = document.getElementById('editIsActiveHidden');
+            if (hidden.value === 'true') {
+                hidden.value = 'false';
+                btn.className = 'btn btn-secondary w-100';
+                btn.textContent = 'غير نشط';
+            } else {
+                hidden.value = 'true';
+                btn.className = 'btn btn-success w-100';
+                btn.textContent = 'كوبون نشط';
+            }
+        }
+
+        function deleteCoupon(id, code) {
+            if (confirm(`هل أنت متأكد من حذف الكوبون '${code}'؟`)) {
+                document.getElementById('deleteCouponId').value = id;
+                document.getElementById('deleteCouponForm').submit();
+            }
+        }
+    </script>
+}

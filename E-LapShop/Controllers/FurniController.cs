@@ -70,12 +70,18 @@ namespace E_LapShop.Controllers
             return View();
         }
 
-        public IActionResult Services()
+        public async Task<IActionResult> Services()
         {
-            return View();
+            var latestProducts = await _productService.GetLatestProductsAsync(3);
+            return View(latestProducts);
         }
 
         public IActionResult Blog()
+        {
+            return View();
+        } 
+
+        public IActionResult BlogDetails(string title, string author, string date, string image)
         {
             return View();
         } 

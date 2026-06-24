@@ -20,6 +20,7 @@ namespace DAL.Presistance.UnitOfWork
         ICartItemRepository CartItems { get; }
         IPaymentRepository Payments { get; }
         IWishlistRepository Wishlists { get; }
+        DAL.Presistance.Repositories.Coupons.ICouponRepository Coupons { get; }
         Task<int> CompleteAsync();
     }
 }

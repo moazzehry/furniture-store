@@ -1,0 +1,115 @@
+@{
+    ViewData["Title"] = "جميع المستخدمين";
+}
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-12">
+            <h1 class="mb-4">📊 جميع المستخدمين في قاعدة البيانات</h1>
+            
+            <div id="usersContainer" class="alert alert-info">
+                <p>جاري التحميل...</p>
+            </div>
+
+            <div id="usersTable" style="display:none;">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>الاسم الكامل</th>
+                            <th>البريد الإلكتروني</th>
+                            <th>اسم المستخدم</th>
+                            <th>رقم الهاتف</th>
+                            <th>العنوان</th>
+                            <th>الأدوار</th>
+                            <th>تأكيد البريد</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .user-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 0.25rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-right: 0.25rem;
+    }
+    
+    .role-admin {
+        background-color: #dc3545;
+        color: white;
+    }
+    
+    .role-user {
+        background-color: #0d6efd;
+        color: white;
+    }
+    
+    .confirmed {
+        color: #28a745;
+        font-weight: bold;
+    }
+    
+    .not-confirmed {
+        color: #dc3545;
+        font-weight: bold;
+    }
+</style>
+
+<script>
+    $(document).ready(function() {
+        // جلب جميع المستخدمين
+        $.ajax({
+            url: '/Account/GetAllUsers',
+            type: 'GET',
+            dataType: 'json',
+            success: function(data) {
+                console.log('البيانات المستلمة:', data);
+                
+                if (data.totalUsers === 0) {
+                    $('#usersContainer').html('<div class="alert alert-warning">لا توجد مستخدمين في قاعدة البيانات</div>');
+                    return;
+                }
+                
+                $('#usersContainer').html(`<div class="alert alert-success">✅ تم العثور على <strong>${data.totalUsers}</strong> مستخدم في قاعدة البيانات</div>`);
+                
+                let tableHtml = '';
+                data.users.forEach(function(user, index) {
+                    const roles = user.roles.length > 0 
+                        ? user.roles.map(role => `<span class="user-badge role-${role.toLowerCase()}">${role}</span>`).join('')
+                        : '<span class="user-badge role-user">User</span>';
+                    
+                    const confirmed = user.emailConfirmed 
+                        ? '<span class="confirmed">✅ مؤكد</span>'
+                        : '<span class="not-confirmed">❌ غير مؤكد</span>';
+                    
+                    tableHtml += `
+                        <tr>
+                            <td><strong>${user.fullName || 'بدون اسم'}</strong></td>
+                            <td>${user.email || '-'}</td>
+                            <td>${user.userName || '-'}</td>
+                            <td>${user.phoneNumber || '-'}</td>
+                            <td>${user.address || '-'}</td>
+                            <td>${roles}</td>
+                            <td>${confirmed}</td>
+                        </tr>
+                    `;
+                });
+                
+                $('#usersTableBody').html(tableHtml);
+                $('#usersTable').show();
+            },
+            error: function(xhr, status, error) {
+                console.error('خطأ:', error);
+                $('#usersContainer').html(`<div class="alert alert-danger">❌ حدث خطأ: ${error}</div>`);
+            }
+        });
+    });
+</script>

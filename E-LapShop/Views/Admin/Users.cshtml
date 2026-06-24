@@ -217,6 +217,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="addUserForm">
+                @Html.AntiForgeryToken()
                 <div class="modal-body">
                     <div class="mb-3">
                         <label for="userFullName" class="form-label">الاسم الكامل</label>
@@ -301,10 +302,28 @@
 
 @section Scripts {
 <script>
-    // البحث والفلترة
-    document.getElementById('searchInput').addEventListener('keyup', filterUsers);
-    document.getElementById('roleFilter').addEventListener('change', filterUsers);
-    document.getElementById('statusFilter').addEventListener('change', filterUsers);
+    // انتظر تحميل الـ DOM كاملاً
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM loaded, initializing...');
+        
+        // البحث والفلترة
+        const searchInput = document.getElementById('searchInput');
+        const roleFilter = document.getElementById('roleFilter');
+        const statusFilter = document.getElementById('statusFilter');
+        
+        if (searchInput) searchInput.addEventListener('keyup', filterUsers);
+        if (roleFilter) roleFilter.addEventListener('change', filterUsers);
+        if (statusFilter) statusFilter.addEventListener('change', filterUsers);
+        
+        // إضافة مستخدم جديد
+        const addUserForm = document.getElementById('addUserForm');
+        if (addUserForm) {
+            console.log('Form found, attaching submit handler');
+            addUserForm.addEventListener('submit', handleAddUser);
+        } else {
+            console.error('Form not found!');
+        }
+    });
 
     function filterUsers() {
         const searchTerm = document.getElementById('searchInput').value.toLowerCase();
@@ -342,37 +361,110 @@
         filterUsers();
     }
 
-    // إضافة مستخدم جديد
-    document.getElementById('addUserForm').addEventListener('submit', function(e) {
+    // دالة إضافة مستخدم جديد
+    function handleAddUser(e) {
         e.preventDefault();
+        console.log('handleAddUser called');
         
-        const userData = {
-            fullName: document.getElementById('userFullName').value,
-            email: document.getElementById('userEmail').value,
-            phoneNumber: document.getElementById('userPhone').value,
-            password: document.getElementById('userPassword').value,
-            role: document.getElementById('userRole').value
-        };
-        
-        fetch('/Admin/CreateUser', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(userData)
-        })
-        .then(response => {
-            if (response.ok) {
-                location.reload();
-            } else {
-                alert('حدث خطأ أثناء إضافة المستخدم');
+        try {
+            const fullName = document.getElementById('userFullName').value.trim();
+            const email = document.getElementById('userEmail').value.trim();
+            const phoneNumber = document.getElementById('userPhone').value.trim();
+            const password = document.getElementById('userPassword').value.trim();
+            const role = document.getElementById('userRole').value;
+            
+            console.log('Form values:', { fullName, email, phoneNumber, password, role });
+            
+            // التحقق من البيانات
+            if (!fullName) {
+                alert('❌ يرجى إدخال الاسم الكامل');
+                return;
             }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('حدث خطأ أثناء إضافة المستخدم');
-        });
-    });
+            if (!email) {
+                alert('❌ يرجى إدخال البريد الإلكتروني');
+                return;
+            }
+            if (!password) {
+                alert('❌ يرجى إدخال كلمة المرور');
+                return;
+            }
+            if (password.length < 6) {
+                alert('❌ كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+                return;
+            }
+            
+            const userData = {
+                fullName: fullName,
+                email: email,
+                phoneNumber: phoneNumber || '',
+                password: password,
+                role: role || 'User'
+            };
+            
+            console.log('البيانات المرسلة:', userData);
+            
+            // إظهار رسالة التحميل
+            alert('جاري إضافة المستخدم...');
+            
+            $.ajax({
+                url: '/Admin/CreateUser',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(userData),
+                timeout: 10000,
+                success: function(data) {
+                    console.log('الاستجابة:', data);
+                    if (data && data.success) {
+                        alert('✅ ' + data.message);
+                        // إغلاق الـ Modal
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('addUserModal'));
+                        if (modal) modal.hide();
+                        // تنظيف الـ Form
+                        document.getElementById('addUserForm').reset();
+                        // إعادة تحميل الصفحة
+                        setTimeout(() => location.reload(), 500);
+                    } else {
+                        alert('❌ ' + (data?.message || 'فشل إضافة المستخدم'));
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('الخطأ:', error);
+                    console.error('الحالة:', status);
+                    console.error('الاستجابة:', xhr.responseText);
+                    console.error('Status Code:', xhr.status);
+                    
+                    let errorMessage = 'حدث خطأ أثناء إضافة المستخدم';
+                    
+                    if (status === 'timeout') {
+                        errorMessage = 'انتهت مهلة الانتظار - يرجى المحاولة مرة أخرى';
+                    } else if (xhr.status === 0) {
+                        errorMessage = 'خطأ في الاتصال - تأكد من أن الخادم يعمل';
+                    } else if (xhr.status === 404) {
+                        errorMessage = 'الـ endpoint غير موجود - /Admin/CreateUser';
+                    } else if (xhr.status === 500) {
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            errorMessage = response.message || 'خطأ في الخادم';
+                        } catch (e) {
+                            errorMessage = 'خطأ في الخادم: ' + xhr.responseText;
+                        }
+                    } else {
+                        try {
+                            const response = JSON.parse(xhr.responseText);
+                            errorMessage = response.message || errorMessage;
+                        } catch (e) {
+                            errorMessage = xhr.responseText || errorMessage;
+                        }
+                    }
+                    
+                    alert('❌ ' + errorMessage);
+                }
+            });
+        } catch (ex) {
+            console.error('استثناء:', ex);
+            alert('❌ حدث خطأ غير متوقع: ' + ex.message);
+        }
+    }
 
     // تعديل مستخدم
     function editUser(id, fullName, email, phone) {

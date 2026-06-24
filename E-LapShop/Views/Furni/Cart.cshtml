@@ -181,7 +181,7 @@
                             }
                         }
 
-                        // Apply coupon via server (supports ITI10..ITI60)
+                        // Apply coupon via server (validates against database only)
                         function applyCoupon() {
                             var couponCode = $('#coupon-code').val().trim();
                             if (!couponCode) { alert('Please enter a coupon code'); return; }

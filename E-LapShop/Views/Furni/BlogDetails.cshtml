@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "Blog Details - Furni";
+    Layout = "~/Views/Shared/_FurniLayout.cshtml";
+}
+
+<!-- Start Hero Section -->
+<div class="hero">
+    <div class="container">
+        <div class="row justify-content-center text-center">
+            <div class="col-lg-8">
+                <div class="intro-excerpt">
+                    <h1 id="blog-title">Modern Furniture Ideas</h1>
+                    <div class="meta text-white mt-3" style="opacity: 0.8;">
+                        <span>by <strong id="blog-author">John Doe</strong></span> &bullet; 
+                        <span id="blog-date">Dec 10, 2021</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End Hero Section -->
+
+<div class="blog-details-section section-padding py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="blog-featured-image mb-5">
+                    <img src="~/furni/images/post-1.jpg" alt="Image" id="blog-image" class="img-fluid rounded" style="width: 100%;">
+                </div>
+                
+                <div class="blog-content">
+                    <p class="lead">Far far away, behind the word mountains, far from the countries Vokalia and Consonantia, there live the blind texts. Separated they live in Bookmarksgrove right at the coast of the Semantics, a large language ocean.</p>
+                    
+                    <p>A small river named Duden flows by their place and supplies it with the necessary regelialia. It is a paradisematic country, in which roasted parts of sentences fly into your mouth.</p>
+                    
+                    <h3 class="mt-5 mb-3">Scandinavian Design Trends</h3>
+                    <p>Even the all-powerful Pointing has no control about the blind texts it is an almost unorthographic life One day however a small line of blind text by the name of Lorem Ipsum decided to leave for the far World of Grammar.</p>
+                    
+                    <p>The Big Oxmox advised her not to do so, because there were thousands of bad Commas, wild Question Marks and devious Semikoli, but the Little Blind Text didn’t listen. She packed her seven versalia, put her initial into the belt and made herself on the way.</p>
+
+                    <div class="pt-5 mt-5 border-top">
+                        <h3 class="mb-5">Comments</h3>
+                        <div class="alert alert-info">Comments are currently disabled for this post.</div>
+                        <a href="@Url.Action("Blog", "Furni")" class="btn btn-outline-primary mt-3">&larr; Back to Blog</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simple script to update content based on URL parameters to make it dynamic without a DB
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const title = urlParams.get('title');
+        const author = urlParams.get('author');
+        const date = urlParams.get('date');
+        const image = urlParams.get('image');
+
+        if (title) document.getElementById('blog-title').innerText = title;
+        if (author) document.getElementById('blog-author').innerText = author;
+        if (date) document.getElementById('blog-date').innerText = date;
+        if (image) document.getElementById('blog-image').src = '/furni/images/' + image;
+    });
+</script>

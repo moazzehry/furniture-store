@@ -24,6 +24,7 @@ namespace DAL.Presistance.Data
         public DbSet<Payment> Payments { get; set; }
         public DbSet<ProductImage> ProductImages { get; set; }
         public DbSet<Wishlist> Wishlists { get; set; }
+        public DbSet<Coupon> Coupons { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

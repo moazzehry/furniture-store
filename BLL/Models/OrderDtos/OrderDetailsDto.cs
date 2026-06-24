@@ -15,8 +15,11 @@ namespace BLL.Models.OrderDtos
         public string Status { get; set; } = null!;
         public string UserId { get; set; } = null!;
         public string UserFullName { get; set; } = null!;
+        public string? UserEmail { get; set; }
         public string ShippingAddress { get; set; } = null!;
         public string? Notes { get; set; }
+        public string? PaymentMethod { get; set; }
+        public string? PaymentStatus { get; set; }
 
         public List<OrderItemDto> Items { get; set; } = new();
     }

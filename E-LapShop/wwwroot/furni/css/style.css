@@ -709,3 +709,38 @@ textarea {
     height: 50px;
     border-radius: 50%;
     background: rgba(59, 93, 80, 0.2); }
+
+/* Mobile Fixes for Hero Image and Products */
+@media (max-width: 767.98px) {
+  .hero .hero-img-wrap img {
+    max-width: 100%;
+    left: 0;
+    margin-top: 30px;
+  }
+  .hero .hero-img-wrap:after {
+    display: none; /* Hide the dots background on mobile to prevent overflow */
+  }
+  .product-section .product-item {
+    margin: 0 auto;
+    max-width: 100%;
+  }
+  /* Show hover effects permanently on mobile since there is no hover on touch */
+  .product-section .product-item:before {
+    height: 70%;
+  }
+  .product-section .product-item .icon-cross {
+    bottom: 0;
+    opacity: 1;
+    visibility: visible;
+  }
+  .product-section .product-item .product-thumbnail {
+    top: -15px;
+  }
+  /* Ensure product titles and prices fit on smaller columns */
+  .product-section .product-item h3 {
+    font-size: 13px;
+  }
+  .product-section .product-item strong {
+    font-size: 14px !important;
+  }
+}

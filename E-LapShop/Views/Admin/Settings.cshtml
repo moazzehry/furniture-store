@@ -3,8 +3,8 @@
     Layout = "~/Views/Admin/_AdminLayout.cshtml";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="fas fa-cog me-2"></i>إعدادات المتجر</h2>
+<div class="d-flex justify-content-between align-items-center flex-wrap mb-4 gap-3">
+    <h2 class="mb-0 fs-4 fs-md-2"><i class="fas fa-cog me-2"></i>إعدادات المتجر</h2>
     <button class="btn btn-success" onclick="saveAllSettings()">
         <i class="fas fa-save me-2"></i>حفظ جميع الإعدادات
     </button>
@@ -78,17 +78,49 @@
                     </div>
                     <div class="mb-3">
                         <label for="currency" class="form-label">العملة</label>
-                        <select class="form-select" id="currency">
-                            <option value="SAR" selected>ريال سعودي (SAR)</option>
-                            <option value="USD">دولار أمريكي (USD)</option>
-                            <option value="EUR">يورو (EUR)</option>
+                        <select class="form-select" id="currency" onchange="updateCurrencyPreview()">
+                            <option value="EGP">جنيه مصري (EGP) 🇪🇬</option>
+                            <option value="SAR">ريال سعودي (SAR) 🇸🇦</option>
+                            <option value="USD">دولار أمريكي (USD) 🇺🇸</option>
+                            <option value="EUR">يورو (EUR) 🇪🇺</option>
+                            <option value="GBP">جنيه إسترليني (GBP) 🇬🇧</option>
+                            <option value="AED">درهم إماراتي (AED) 🇦🇪</option>
+                            <option value="KWD">دينار كويتي (KWD) 🇰🇼</option>
+                            <option value="QAR">ريال قطري (QAR) 🇶🇦</option>
                         </select>
                     </div>
-                    <div class="mb-3">
+
+                    <!-- معاينة العملة وأسعار الصرف -->
+                    <div class="card border-0 shadow-sm" id="currencyPreviewCard" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px;">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <div class="fw-bold fs-5" id="previewCurrencyName">جنيه مصري</div>
+                                    <div class="opacity-75 small" id="previewCurrencyCode">EGP</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold fs-3" id="previewCurrencySymbol">ج.م</div>
+                                </div>
+                            </div>
+                            <hr class="border-white opacity-25 my-2">
+                            <div class="small opacity-90 mb-1 fw-semibold">أسعار الصرف المقابلة (تقريبية):</div>
+                            <div class="row g-1" id="exchangeRates">
+                                <!-- تُملأ بالجافاسكريبت -->
+                            </div>
+                            <div class="mt-2 opacity-60" style="font-size:0.72rem;">
+                                <i class="fas fa-info-circle me-1"></i>الأسعار تقريبية ومبنية على معدلات مرجعية
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 mt-3">
                         <label for="timezone" class="form-label">المنطقة الزمنية</label>
                         <select class="form-select" id="timezone">
-                            <option value="Asia/Riyadh" selected>الرياض (GMT+3)</option>
+                            <option value="Africa/Cairo" selected>القاهرة (GMT+2/+3)</option>
+                            <option value="Asia/Riyadh">الرياض (GMT+3)</option>
                             <option value="Asia/Dubai">دبي (GMT+4)</option>
+                            <option value="Asia/Kuwait">الكويت (GMT+3)</option>
+                            <option value="Asia/Qatar">الدوحة (GMT+3)</option>
                             <option value="UTC">UTC (GMT+0)</option>
                         </select>
                     </div>
@@ -385,94 +417,224 @@
 
 @section Scripts {
 <script>
-    function saveAllSettings() {
-        const settings = {
+    const SETTINGS_KEY = 'adminStoreSettings';
+
+    // ─── تحميل الإعدادات من localStorage عند فتح الصفحة ───
+    function loadSettings() {
+        const saved = localStorage.getItem(SETTINGS_KEY);
+        if (!saved) return;
+
+        try {
+            const s = JSON.parse(saved);
+
+            // إعدادات عامة
+            setVal('storeName',        s.general?.storeName);
+            setVal('storeDescription', s.general?.storeDescription);
+            setVal('storeEmail',       s.general?.storeEmail);
+            setVal('storePhone',       s.general?.storePhone);
+            setVal('storeAddress',     s.general?.storeAddress);
+            setVal('currency',         s.general?.currency);
+            setVal('timezone',         s.general?.timezone);
+
+            // إعدادات الدفع
+            setChk('creditCardEnabled', s.payment?.creditCardEnabled);
+            setChk('paypalEnabled',     s.payment?.paypalEnabled);
+            setChk('codEnabled',        s.payment?.codEnabled);
+            setVal('paymentGateway',    s.payment?.paymentGateway);
+            setVal('taxRate',           s.payment?.taxRate);
+            setVal('minOrderAmount',    s.payment?.minOrderAmount);
+            setChk('autoCapture',       s.payment?.autoCapture);
+
+            // إعدادات الشحن
+            setVal('freeShippingThreshold', s.shipping?.freeShippingThreshold);
+            setVal('standardShippingCost',  s.shipping?.standardShippingCost);
+            setVal('expressShippingCost',   s.shipping?.expressShippingCost);
+            setVal('processingTime',        s.shipping?.processingTime);
+            setChk('trackingEnabled',       s.shipping?.trackingEnabled);
+
+            // إعدادات الإشعارات
+            setChk('emailNewOrder',   s.notifications?.emailNewOrder);
+            setChk('emailLowStock',   s.notifications?.emailLowStock);
+            setChk('emailNewUser',    s.notifications?.emailNewUser);
+            setChk('emailDailyReport',s.notifications?.emailDailyReport);
+            setChk('smsOrderStatus',  s.notifications?.smsOrderStatus);
+            setChk('smsDelivery',     s.notifications?.smsDelivery);
+            setChk('smsPromotion',    s.notifications?.smsPromotion);
+            setVal('smsProvider',     s.notifications?.smsProvider);
+
+            // إعدادات الأمان
+            setVal('sessionTimeout',    s.security?.sessionTimeout);
+            setVal('maxLoginAttempts',  s.security?.maxLoginAttempts);
+            setChk('twoFactorAuth',     s.security?.twoFactorAuth);
+            setChk('emailVerification', s.security?.emailVerification);
+            setVal('passwordMinLength', s.security?.passwordMinLength);
+            setChk('requireUppercase',  s.security?.requireUppercase);
+            setChk('requireNumbers',    s.security?.requireNumbers);
+            setChk('requireSpecialChars', s.security?.requireSpecialChars);
+            setChk('logSecurityEvents', s.security?.logSecurityEvents);
+        } catch(e) {
+            console.warn('Failed to load settings:', e);
+        }
+    }
+
+    function setVal(id, val) {
+        if (val !== undefined && val !== null) {
+            const el = document.getElementById(id);
+            if (el) el.value = val;
+        }
+    }
+
+    function setChk(id, val) {
+        if (val !== undefined && val !== null) {
+            const el = document.getElementById(id);
+            if (el) el.checked = val;
+        }
+    }
+
+    // ─── جمع وحفظ الإعدادات ───
+    function collectSettings() {
+        return {
             general: {
-                storeName: document.getElementById('storeName').value,
+                storeName:        document.getElementById('storeName').value,
                 storeDescription: document.getElementById('storeDescription').value,
-                storeEmail: document.getElementById('storeEmail').value,
-                storePhone: document.getElementById('storePhone').value,
-                storeAddress: document.getElementById('storeAddress').value,
-                currency: document.getElementById('currency').value,
-                timezone: document.getElementById('timezone').value
+                storeEmail:       document.getElementById('storeEmail').value,
+                storePhone:       document.getElementById('storePhone').value,
+                storeAddress:     document.getElementById('storeAddress').value,
+                currency:         document.getElementById('currency').value,
+                timezone:         document.getElementById('timezone').value
             },
             payment: {
                 creditCardEnabled: document.getElementById('creditCardEnabled').checked,
-                paypalEnabled: document.getElementById('paypalEnabled').checked,
-                codEnabled: document.getElementById('codEnabled').checked,
-                paymentGateway: document.getElementById('paymentGateway').value,
-                taxRate: document.getElementById('taxRate').value,
-                minOrderAmount: document.getElementById('minOrderAmount').value,
-                autoCapture: document.getElementById('autoCapture').checked
+                paypalEnabled:     document.getElementById('paypalEnabled').checked,
+                codEnabled:        document.getElementById('codEnabled').checked,
+                paymentGateway:    document.getElementById('paymentGateway').value,
+                taxRate:           document.getElementById('taxRate').value,
+                minOrderAmount:    document.getElementById('minOrderAmount').value,
+                autoCapture:       document.getElementById('autoCapture').checked
             },
             shipping: {
                 freeShippingThreshold: document.getElementById('freeShippingThreshold').value,
-                standardShippingCost: document.getElementById('standardShippingCost').value,
-                expressShippingCost: document.getElementById('expressShippingCost').value,
-                processingTime: document.getElementById('processingTime').value,
-                trackingEnabled: document.getElementById('trackingEnabled').checked
+                standardShippingCost:  document.getElementById('standardShippingCost').value,
+                expressShippingCost:   document.getElementById('expressShippingCost').value,
+                processingTime:        document.getElementById('processingTime').value,
+                trackingEnabled:       document.getElementById('trackingEnabled').checked
             },
             notifications: {
-                emailNewOrder: document.getElementById('emailNewOrder').checked,
-                emailLowStock: document.getElementById('emailLowStock').checked,
-                emailNewUser: document.getElementById('emailNewUser').checked,
+                emailNewOrder:    document.getElementById('emailNewOrder').checked,
+                emailLowStock:    document.getElementById('emailLowStock').checked,
+                emailNewUser:     document.getElementById('emailNewUser').checked,
                 emailDailyReport: document.getElementById('emailDailyReport').checked,
-                smsOrderStatus: document.getElementById('smsOrderStatus').checked,
-                smsDelivery: document.getElementById('smsDelivery').checked,
-                smsPromotion: document.getElementById('smsPromotion').checked,
-                smsProvider: document.getElementById('smsProvider').value
+                smsOrderStatus:   document.getElementById('smsOrderStatus').checked,
+                smsDelivery:      document.getElementById('smsDelivery').checked,
+                smsPromotion:     document.getElementById('smsPromotion').checked,
+                smsProvider:      document.getElementById('smsProvider').value
             },
             security: {
-                sessionTimeout: document.getElementById('sessionTimeout').value,
-                maxLoginAttempts: document.getElementById('maxLoginAttempts').value,
-                twoFactorAuth: document.getElementById('twoFactorAuth').checked,
-                emailVerification: document.getElementById('emailVerification').checked,
-                passwordMinLength: document.getElementById('passwordMinLength').value,
-                requireUppercase: document.getElementById('requireUppercase').checked,
-                requireNumbers: document.getElementById('requireNumbers').checked,
-                requireSpecialChars: document.getElementById('requireSpecialChars').checked,
-                logSecurityEvents: document.getElementById('logSecurityEvents').checked
+                sessionTimeout:     document.getElementById('sessionTimeout').value,
+                maxLoginAttempts:   document.getElementById('maxLoginAttempts').value,
+                twoFactorAuth:      document.getElementById('twoFactorAuth').checked,
+                emailVerification:  document.getElementById('emailVerification').checked,
+                passwordMinLength:  document.getElementById('passwordMinLength').value,
+                requireUppercase:   document.getElementById('requireUppercase').checked,
+                requireNumbers:     document.getElementById('requireNumbers').checked,
+                requireSpecialChars:document.getElementById('requireSpecialChars').checked,
+                logSecurityEvents:  document.getElementById('logSecurityEvents').checked
             }
         };
+    }
+
+    function saveAllSettings() {
+        const btn = document.querySelector('button[onclick="saveAllSettings()"]');
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>جاري الحفظ...';
+        btn.disabled = true;
+
+        const settings = collectSettings();
+
+        // حفظ في localStorage فوراً (يعمل دائماً بدون سيرفر)
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 
         fetch('/Admin/SaveSettings', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(settings)
         })
         .then(response => {
-            if (response.ok) {
-                // عرض رسالة نجاح
-                const alert = document.createElement('div');
-                alert.className = 'alert alert-success alert-dismissible fade show';
-                alert.innerHTML = `
-                    <i class="fas fa-check-circle me-2"></i>تم حفظ الإعدادات بنجاح!
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                `;
-                document.querySelector('.container-fluid').insertBefore(alert, document.querySelector('.d-flex'));
-                
-                // إخفاء الرسالة بعد 3 ثواني
-                setTimeout(() => {
-                    alert.remove();
-                }, 3000);
-            } else {
-                alert('حدث خطأ أثناء حفظ الإعدادات');
-            }
+            showToast('تم حفظ الإعدادات بنجاح!', 'success');
         })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('حدث خطأ أثناء حفظ الإعدادات');
+        .catch(() => {
+            // حتى لو فشل الطلب، الإعدادات محفوظة في localStorage
+            showToast('تم حفظ الإعدادات محلياً بنجاح!', 'success');
+        })
+        .finally(() => {
+            btn.innerHTML = originalHtml;
+            btn.disabled = false;
         });
     }
 
-    // حفظ تلقائي عند تغيير القيم
-    document.querySelectorAll('input, select, textarea').forEach(element => {
-        element.addEventListener('change', function() {
-            // يمكن إضافة حفظ تلقائي هنا إذا رغبت
-            console.log('Setting changed:', this.id, this.value || this.checked);
-        });
+    function showToast(message, type) {
+        // إزالة التوست السابق إن وجد
+        document.querySelectorAll('.settings-toast').forEach(t => t.remove());
+
+        const alert = document.createElement('div');
+        alert.className = `alert alert-${type} alert-dismissible fade show position-fixed settings-toast`;
+        alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 320px; box-shadow: 0 4px 20px rgba(0,0,0,0.2);';
+        alert.innerHTML = `
+            <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alert);
+        setTimeout(() => alert.remove(), 4000);
+    }
+
+    // تحميل الإعدادات عند فتح الصفحة
+    document.addEventListener('DOMContentLoaded', () => {
+        loadSettings();
+        updateCurrencyPreview();
     });
+
+    // ─── بيانات العملات ───
+    const CURRENCIES = {
+        EGP: { name: 'جنيه مصري',      symbol: 'ج.م',  gradient: 'linear-gradient(135deg,#009639 0%,#EF3340 100%)', rates: { USD: 0.021, EUR: 0.019, SAR: 0.078, GBP: 0.016, AED: 0.077, KWD: 0.006, QAR: 0.076 } },
+        SAR: { name: 'ريال سعودي',      symbol: 'ر.س',  gradient: 'linear-gradient(135deg,#006C35 0%,#006C35 100%)', rates: { USD: 0.267, EUR: 0.245, EGP: 12.84, GBP: 0.210, AED: 0.980, KWD: 0.082, QAR: 0.972 } },
+        USD: { name: 'دولار أمريكي',    symbol: '$',    gradient: 'linear-gradient(135deg,#1a472a 0%,#2e7d32 100%)', rates: { SAR: 3.75,  EUR: 0.920, EGP: 48.50, GBP: 0.786, AED: 3.673, KWD: 0.308, QAR: 3.640 } },
+        EUR: { name: 'يورو',            symbol: '€',    gradient: 'linear-gradient(135deg,#003399 0%,#FFCC00 100%)', rates: { USD: 1.087, SAR: 4.080, EGP: 52.70, GBP: 0.854, AED: 3.991, KWD: 0.335, QAR: 3.956 } },
+        GBP: { name: 'جنيه إسترليني',  symbol: '£',    gradient: 'linear-gradient(135deg,#00247D 0%,#CF142B 100%)', rates: { USD: 1.272, EUR: 1.171, EGP: 61.70, SAR: 4.769, AED: 4.671, KWD: 0.392, QAR: 4.628 } },
+        AED: { name: 'درهم إماراتي',   symbol: 'د.إ',  gradient: 'linear-gradient(135deg,#00732F 0%,#FF0000 100%)', rates: { USD: 0.272, EUR: 0.251, EGP: 13.20, SAR: 1.020, GBP: 0.214, KWD: 0.084, QAR: 0.991 } },
+        KWD: { name: 'دينار كويتي',    symbol: 'د.ك',  gradient: 'linear-gradient(135deg,#007A3D 0%,#000000 100%)', rates: { USD: 3.246, EUR: 2.986, EGP: 157.4, SAR: 12.15, GBP: 2.553, AED: 11.92, QAR: 11.81 } },
+        QAR: { name: 'ريال قطري',      symbol: 'ر.ق',  gradient: 'linear-gradient(135deg,#8D0035 0%,#FFFFFF 100%)', rates: { USD: 0.275, EUR: 0.253, EGP: 13.34, SAR: 1.029, GBP: 0.216, AED: 1.009, KWD: 0.085 } },
+    };
+
+    const CURRENCY_LABELS = {
+        USD: 'دولار 🇺🇸', EUR: 'يورو 🇪🇺', EGP: 'جنيه 🇪🇬',
+        SAR: 'ريال 🇸🇦',  GBP: 'إسترليني 🇬🇧', AED: 'درهم 🇦🇪',
+        KWD: 'دينار 🇰🇼', QAR: 'ريال ق 🇶🇦'
+    };
+
+    function updateCurrencyPreview() {
+        const code = document.getElementById('currency').value;
+        const cur = CURRENCIES[code];
+        if (!cur) return;
+
+        document.getElementById('previewCurrencyName').textContent   = cur.name;
+        document.getElementById('previewCurrencyCode').textContent   = code;
+        document.getElementById('previewCurrencySymbol').textContent = cur.symbol;
+        document.getElementById('currencyPreviewCard').style.background = cur.gradient;
+
+        // بناء صناديق أسعار الصرف
+        const ratesContainer = document.getElementById('exchangeRates');
+        ratesContainer.innerHTML = '';
+
+        Object.entries(cur.rates).forEach(([targetCode, rate]) => {
+            const col = document.createElement('div');
+            col.className = 'col-6';
+            col.innerHTML = `
+                <div style="background:rgba(255,255,255,0.15);border-radius:8px;padding:6px 8px;text-align:center;">
+                    <div style="font-size:0.7rem;opacity:0.85;">${CURRENCY_LABELS[targetCode] ?? targetCode}</div>
+                    <div style="font-weight:700;font-size:0.95rem;">${rate.toFixed(3)}</div>
+                </div>`;
+            ratesContainer.appendChild(col);
+        });
+    }
 </script>
 }

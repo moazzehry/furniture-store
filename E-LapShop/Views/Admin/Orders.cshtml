@@ -5,53 +5,110 @@
     Layout = "~/Views/Admin/_AdminLayout.cshtml";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="fas fa-shopping-cart me-2"></i>إدارة الطلبات</h2>
-    <div class="btn-group">
-        <button class="btn btn-outline-primary" onclick="exportOrders()">
+@Html.AntiForgeryToken()
+
+<div class="d-flex justify-content-between align-items-center flex-wrap mb-4 gap-3">
+    <h2 class="mb-0 fs-4 fs-md-2"><i class="fas fa-shopping-cart me-2"></i>إدارة الطلبات</h2>
+    <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-outline-primary btn-sm flex-grow-1" onclick="exportOrders()">
             <i class="fas fa-download me-2"></i>تصدير البيانات
         </button>
-        <button class="btn btn-outline-success" onclick="refreshOrders()">
+        <button class="btn btn-outline-success btn-sm flex-grow-1" onclick="refreshOrders()">
             <i class="fas fa-sync me-2"></i>تحديث
         </button>
+        <a href="/Admin/SeedOrdersSimple" class="btn btn-outline-warning btn-sm flex-grow-1">
+            <i class="fas fa-plus me-2"></i>إضافة بيانات تجريبية
+        </a>
+        <a href="/Admin/ResetOrders" class="btn btn-outline-danger btn-sm flex-grow-1" onclick="return confirm('هل أنت متأكد من حذف جميع الطلبات وإعادة تعيين الترقيم؟ هذا الإجراء لا يمكن التراجع عنه!')">
+            <i class="fas fa-trash-alt me-2"></i>إعادة تعيين الطلبات
+        </a>
     </div>
 </div>
 
 <!-- فلاتر الطلبات -->
-<div class="page-header mb-4">
-    <div class="row">
-        <div class="col-md-3">
-            <input type="text" class="form-control" placeholder="رقم الطلب أو اسم العميل..." id="searchInput">
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-filter me-2"></i>فلاتر البحث والتصفية
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label for="searchInput" class="form-label">البحث</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control" placeholder="رقم الطلب أو اسم العميل..." id="searchInput">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label for="statusFilter" class="form-label">حالة الطلب</label>
+                <select class="form-select" id="statusFilter">
+                    <option value="">جميع الحالات</option>
+                    <option value="pending">في الانتظار</option>
+                    <option value="processing">قيد المعالجة</option>
+                    <option value="shipped">تم الشحن</option>
+                    <option value="delivered">تم التسليم</option>
+                    <option value="cancelled">ملغي</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="paymentFilter" class="form-label">طريقة الدفع</label>
+                <select class="form-select" id="paymentFilter">
+                    <option value="">جميع طرق الدفع</option>
+                    <option value="cashondelivery">الدفع عند الاستلام</option>
+                    <option value="creditcard">بطاقة ائتمان</option>
+                    <option value="banktransfer">تحويل بنكي</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="dateFilter" class="form-label">تاريخ الطلب</label>
+                <input type="date" class="form-control" id="dateFilter">
+            </div>
+            <div class="col-md-2">
+                <label for="amountFilter" class="form-label">المبلغ</label>
+                <select class="form-select" id="amountFilter">
+                    <option value="">جميع المبالغ</option>
+                    <option value="0-100">أقل من 100 EGP</option>
+                    <option value="100-500">100 - 500 EGP</option>
+                    <option value="500-1000">500 - 1000 EGP</option>
+                    <option value="1000+">أكثر من 1000 EGP</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-secondary btn-sm" onclick="clearFilters()" title="مسح جميع الفلاتر">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
         </div>
-        <div class="col-md-2">
-            <select class="form-select" id="statusFilter">
-                <option value="">جميع الحالات</option>
-                <option value="pending">في الانتظار</option>
-                <option value="processing">قيد المعالجة</option>
-                <option value="shipped">تم الشحن</option>
-                <option value="delivered">تم التسليم</option>
-                <option value="cancelled">ملغي</option>
-            </select>
-        </div>
-        <div class="col-md-2">
-            <select class="form-select" id="paymentFilter">
-                <option value="">جميع طرق الدفع</option>
-                <option value="credit">بطاقة ائتمان</option>
-                <option value="paypal">PayPal</option>
-                <option value="cash">الدفع عند الاستلام</option>
-            </select>
-        </div>
-        <div class="col-md-2">
-            <input type="date" class="form-control" id="dateFilter">
-        </div>
-        <div class="col-md-3">
-            <div class="btn-group w-100">
-                <button class="btn btn-outline-secondary" onclick="clearFilters()">
-                    <i class="fas fa-times me-2"></i>مسح
-                </button>
-                <button class="btn btn-primary" onclick="applyFilters()">
-                    <i class="fas fa-search me-2"></i>بحث
-                </button>
+        
+        <!-- فلاتر سريعة -->
+        <div class="row mt-3">
+            <div class="col-12">
+                <label class="form-label">فلاتر سريعة:</label>
+                <div class="btn-group flex-wrap" role="group">
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="quickFilter('today')">
+                        <i class="fas fa-calendar-day me-1"></i>اليوم
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="quickFilter('week')">
+                        <i class="fas fa-calendar-week me-1"></i>هذا الأسبوع
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="quickFilter('month')">
+                        <i class="fas fa-calendar-alt me-1"></i>هذا الشهر
+                    </button>
+                    <button type="button" class="btn btn-outline-warning btn-sm" onclick="quickFilter('pending')">
+                        <i class="fas fa-clock me-1"></i>في الانتظار
+                    </button>
+                    <button type="button" class="btn btn-outline-success btn-sm" onclick="quickFilter('delivered')">
+                        <i class="fas fa-check me-1"></i>تم التسليم
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="quickFilter('cancelled')">
+                        <i class="fas fa-ban me-1"></i>ملغي
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -84,18 +141,46 @@
                             </td>
                             <td>
                                 <div>
-                                    <strong>عميل #@order.Id</strong>
-                                    <br><small class="text-muted">@order.UserId</small>
+                                    <strong>@(!string.IsNullOrEmpty(order.UserFullName) ? order.UserFullName : "عميل غير محدد")</strong>
+                                    <br><small class="text-muted">@(!string.IsNullOrEmpty(order.UserEmail) ? order.UserEmail : order.UserId)</small>
                                 </div>
                             </td>
                             <td>
-                                <span class="badge bg-info">عناصر متعددة</span>
+                                <span class="badge bg-info">@order.ItemsCount عنصر</span>
                             </td>
                             <td>
-                                <strong class="text-success">@order.TotalAmount.ToString("C")</strong>
+                                <strong class="text-success">@order.TotalAmount.ToString("F2") EGP</strong>
                             </td>
                             <td>
-                                <span class="badge bg-primary"><i class="fas fa-credit-card me-1"></i>بطاقة ائتمان</span>
+                                @{
+                                    var paymentMethod = order.PaymentMethod?.ToLower() ?? "unknown";
+                                    var paymentIcon = paymentMethod switch
+                                    {
+                                        "creditcard" => "fas fa-credit-card",
+                                        "cashondelivery" => "fas fa-money-bill-wave",
+                                        "banktransfer" => "fas fa-university",
+                                        "paypal" => "fab fa-paypal",
+                                        _ => "fas fa-question-circle"
+                                    };
+                                    var paymentText = paymentMethod switch
+                                    {
+                                        "creditcard" => "بطاقة ائتمان",
+                                        "cashondelivery" => "الدفع عند الاستلام",
+                                        "banktransfer" => "تحويل بنكي",
+                                        "paypal" => "PayPal",
+                                        _ => order.PaymentMethod ?? "غير محدد"
+                                    };
+                                    var paymentColor = order.PaymentStatus?.ToLower() switch
+                                    {
+                                        "paid" or "completed" => "bg-success",
+                                        "pending" => "bg-warning",
+                                        "failed" => "bg-danger",
+                                        _ => "bg-secondary"
+                                    };
+                                }
+                                <span class="badge @paymentColor">
+                                    <i class="@paymentIcon me-1"></i>@paymentText
+                                </span>
                             </td>
                             <td>
                                 @switch (order.Status?.ToLower())
@@ -145,6 +230,10 @@
                                     <button type="button" class="btn btn-sm btn-outline-success" 
                                             onclick="printInvoice(@order.Id)" title="طباعة الفاتورة">
                                         <i class="fas fa-print"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" 
+                                            onclick="deleteOrder(@order.Id, '@Html.Raw(order.UserFullName?.Replace("'", "\\'") ?? "عميل غير محدد")')" title="حذف الطلب">
+                                        <i class="fas fa-trash"></i>
                                     </button>
                                 </div>
                             </td>
@@ -224,32 +313,99 @@
 <script>
     function applyFilters() {
         // تطبيق الفلاتر
-        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
         const statusFilter = document.getElementById('statusFilter').value.toLowerCase();
         const paymentFilter = document.getElementById('paymentFilter').value.toLowerCase();
         const dateFilter = document.getElementById('dateFilter').value;
+        const amountFilter = document.getElementById('amountFilter').value;
         
         const rows = document.querySelectorAll('tbody tr');
+        let visibleCount = 0;
         
         rows.forEach(row => {
             if (row.cells.length < 8) return; // تجاهل الصف الفارغ
             
-            const orderInfo = row.cells[0]?.textContent.toLowerCase() + ' ' + row.cells[1]?.textContent.toLowerCase();
-            const status = row.cells[5]?.textContent.toLowerCase();
-            const payment = row.cells[4]?.textContent.toLowerCase();
-            const orderDate = row.cells[6]?.textContent;
+            // البحث في رقم الطلب واسم العميل والبريد الإلكتروني
+            const orderId = row.cells[0]?.textContent.toLowerCase() || '';
+            const customerInfo = row.cells[1]?.textContent.toLowerCase() || '';
+            const orderInfo = orderId + ' ' + customerInfo;
             
+            // الحصول على الحالة (إزالة الأيقونات والمسافات الإضافية)
+            const statusCell = row.cells[5]?.textContent.toLowerCase().trim() || '';
+            const statusText = statusCell.replace(/\s+/g, ' ');
+            
+            // الحصول على طريقة الدفع (إزالة الأيقونات)
+            const paymentCell = row.cells[4]?.textContent.toLowerCase().trim() || '';
+            const paymentText = paymentCell.replace(/\s+/g, ' ');
+            
+            // الحصول على التاريخ
+            const orderDate = row.cells[6]?.textContent.trim() || '';
+            
+            // تطبيق الفلاتر
             const matchesSearch = !searchTerm || orderInfo.includes(searchTerm);
-            const matchesStatus = !statusFilter || status.includes(statusFilter);
-            const matchesPayment = !paymentFilter || payment.includes(paymentFilter);
-            const matchesDate = !dateFilter || orderDate.includes(dateFilter);
+            const matchesStatus = !statusFilter || 
+                statusText.includes(statusFilter) || 
+                (statusFilter === 'pending' && statusText.includes('انتظار')) ||
+                (statusFilter === 'processing' && statusText.includes('معالجة')) ||
+                (statusFilter === 'shipped' && statusText.includes('شحن')) ||
+                (statusFilter === 'delivered' && statusText.includes('تسليم')) ||
+                (statusFilter === 'cancelled' && statusText.includes('ملغي'));
+                
+            const matchesPayment = !paymentFilter || 
+                paymentText.includes(paymentFilter) ||
+                (paymentFilter === 'cashondelivery' && (paymentText.includes('استلام') || paymentText.includes('كاش'))) ||
+                (paymentFilter === 'creditcard' && (paymentText.includes('ائتمان') || paymentText.includes('بطاقة'))) ||
+                (paymentFilter === 'banktransfer' && (paymentText.includes('بنكي') || paymentText.includes('تحويل')));
+                
+            const matchesDate = !dateFilter || orderDate.includes(dateFilter.split('-').reverse().join('/'));
             
-            if (matchesSearch && matchesStatus && matchesPayment && matchesDate) {
+            // فلتر المبلغ
+            const amountText = row.cells[3]?.textContent.replace(/[^\d.]/g, '') || '0';
+            const amount = parseFloat(amountText);
+            let matchesAmount = true;
+            if (amountFilter) {
+                switch(amountFilter) {
+                    case '0-100':
+                        matchesAmount = amount < 100;
+                        break;
+                    case '100-500':
+                        matchesAmount = amount >= 100 && amount < 500;
+                        break;
+                    case '500-1000':
+                        matchesAmount = amount >= 500 && amount < 1000;
+                        break;
+                    case '1000+':
+                        matchesAmount = amount >= 1000;
+                        break;
+                }
+            }
+            
+            if (matchesSearch && matchesStatus && matchesPayment && matchesDate && matchesAmount) {
                 row.style.display = '';
+                visibleCount++;
             } else {
                 row.style.display = 'none';
             }
         });
+        
+        // عرض عدد النتائج
+        updateResultsCount(visibleCount);
+    }
+    
+    function updateResultsCount(count) {
+        // إزالة العداد السابق إن وجد
+        const existingCounter = document.querySelector('.results-counter');
+        if (existingCounter) {
+            existingCounter.remove();
+        }
+        
+        // إضافة عداد جديد
+        const counter = document.createElement('div');
+        counter.className = 'results-counter alert alert-info mt-2';
+        counter.innerHTML = `<i class="fas fa-info-circle me-2"></i>عدد النتائج: ${count} طلب`;
+        
+        const tableContainer = document.querySelector('.table-responsive');
+        tableContainer.parentNode.insertBefore(counter, tableContainer.nextSibling);
     }
 
     function clearFilters() {
@@ -257,6 +413,55 @@
         document.getElementById('statusFilter').value = '';
         document.getElementById('paymentFilter').value = '';
         document.getElementById('dateFilter').value = '';
+        document.getElementById('amountFilter').value = '';
+        
+        // إزالة التمييز من الأزرار السريعة
+        document.querySelectorAll('.btn-group .btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        applyFilters();
+        showSuccessMessage('تم مسح جميع الفلاتر');
+    }
+    
+    function quickFilter(type) {
+        // مسح الفلاتر أولاً
+        clearFilters();
+        
+        const today = new Date();
+        const formatDate = (date) => date.toISOString().split('T')[0];
+        
+        // إزالة التمييز من جميع الأزرار
+        document.querySelectorAll('.btn-group .btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        // تمييز الزر المضغوط
+        event.target.classList.add('active');
+        
+        switch(type) {
+            case 'today':
+                document.getElementById('dateFilter').value = formatDate(today);
+                break;
+            case 'week':
+                const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+                document.getElementById('dateFilter').value = formatDate(weekAgo);
+                break;
+            case 'month':
+                const monthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+                document.getElementById('dateFilter').value = formatDate(monthAgo);
+                break;
+            case 'pending':
+                document.getElementById('statusFilter').value = 'pending';
+                break;
+            case 'delivered':
+                document.getElementById('statusFilter').value = 'delivered';
+                break;
+            case 'cancelled':
+                document.getElementById('statusFilter').value = 'cancelled';
+                break;
+        }
+        
         applyFilters();
     }
 
@@ -275,25 +480,110 @@
     }
 
     function updateOrderStatus(orderId, newStatus) {
-        if (confirm(`هل أنت متأكد من تغيير حالة الطلب؟`)) {
+        const statusText = getStatusText(newStatus);
+        if (confirm(`هل أنت متأكد من تغيير حالة الطلب إلى "${statusText}"؟`)) {
+            // إظهار مؤشر التحميل
+            const button = event.target;
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحديث...';
+            button.disabled = true;
+            
             fetch(`/Admin/UpdateOrderStatus`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
                 },
                 body: JSON.stringify({ orderId: orderId, status: newStatus })
             })
             .then(response => {
                 if (response.ok) {
-                    location.reload();
+                    // إظهار رسالة نجاح
+                    showSuccessMessage(`تم تحديث حالة الطلب إلى "${statusText}" بنجاح`);
+                    setTimeout(() => location.reload(), 1500);
                 } else {
-                    alert('حدث خطأ أثناء تحديث حالة الطلب');
+                    throw new Error('فشل في تحديث الحالة');
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
-                alert('حدث خطأ أثناء تحديث حالة الطلب');
+                showErrorMessage('حدث خطأ أثناء تحديث حالة الطلب');
+                // إعادة تعيين الزر
+                button.innerHTML = originalText;
+                button.disabled = false;
             });
+        }
+    }
+    
+    function getStatusText(status) {
+        const statusMap = {
+            'pending': 'في الانتظار',
+            'processing': 'قيد المعالجة',
+            'shipped': 'تم الشحن',
+            'delivered': 'تم التسليم',
+            'cancelled': 'ملغي'
+        };
+        return statusMap[status] || status;
+    }
+    
+    function showSuccessMessage(message) {
+        const alert = document.createElement('div');
+        alert.className = 'alert alert-success alert-dismissible fade show position-fixed';
+        alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alert.innerHTML = `
+            <i class="fas fa-check-circle me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alert);
+        setTimeout(() => alert.remove(), 5000);
+    }
+    
+    function showErrorMessage(message) {
+        const alert = document.createElement('div');
+        alert.className = 'alert alert-danger alert-dismissible fade show position-fixed';
+        alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alert.innerHTML = `
+            <i class="fas fa-exclamation-circle me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alert);
+        setTimeout(() => alert.remove(), 5000);
+    }
+
+    function deleteOrder(orderId, customerName) {
+        if (confirm(`هل أنت متأكد من حذف طلب العميل "${customerName}" نهائياً؟\n\nتحذير: هذا الإجراء لا يمكن التراجع عنه!`)) {
+            if (confirm(`تأكيد أخير: سيتم حذف الطلب رقم #${orderId} نهائياً من قاعدة البيانات.\nهل تريد المتابعة؟`)) {
+                // إظهار مؤشر التحميل
+                const button = event.target.closest('button');
+                const originalContent = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                button.disabled = true;
+                
+                fetch('/Admin/DeleteOrder', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                    },
+                    body: JSON.stringify({ orderId: orderId })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showSuccessMessage(`تم حذف الطلب #${orderId} بنجاح`);
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        throw new Error(data.message || 'فشل في حذف الطلب');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showErrorMessage(error.message || 'حدث خطأ أثناء حذف الطلب');
+                    // إعادة تعيين الزر
+                    button.innerHTML = originalContent;
+                    button.disabled = false;
+                });
+            }
         }
     }
 
@@ -309,10 +599,16 @@
         location.reload();
     }
 
-    // تطبيق الفلاتر عند الكتابة
+    // تطبيق الفلاتر عند الكتابة والتغيير
     document.getElementById('searchInput').addEventListener('keyup', applyFilters);
     document.getElementById('statusFilter').addEventListener('change', applyFilters);
     document.getElementById('paymentFilter').addEventListener('change', applyFilters);
     document.getElementById('dateFilter').addEventListener('change', applyFilters);
+    document.getElementById('amountFilter').addEventListener('change', applyFilters);
+    
+    // تطبيق الفلاتر عند تحميل الصفحة
+    document.addEventListener('DOMContentLoaded', function() {
+        applyFilters();
+    });
 </script>
 }

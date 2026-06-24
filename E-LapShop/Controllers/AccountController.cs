@@ -4,7 +4,6 @@ using DAL.Models;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using BLL.Services.EmailServices;
-using System.Security.Claims;
 
 namespace E_LapShop.Controllers
 {
@@ -89,7 +88,7 @@ namespace E_LapShop.Controllers
                         if (fullNameClaim != null)
                         {
                             if (fullNameClaim.Value != (user?.FullName ?? string.Empty))
-                                await _userManager.ReplaceClaimAsync(user, fullNameClaim, new Claim("FullName", user?.FullName ?? string.Empty));
+                                await _userManager.ReplaceClaimAsync(user!, fullNameClaim, new Claim("FullName", user?.FullName ?? string.Empty));
                         }
                         else
                         {
@@ -111,6 +110,47 @@ namespace E_LapShop.Controllers
         {
             await _signInManager.SignOutAsync();
             return RedirectToAction("Index", "Furni");
+        }
+
+        // صفحة عرض جميع المستخدمين
+        [HttpGet]
+        public IActionResult AllUsers()
+        {
+            return View();
+        }
+
+        // Endpoint للتحقق من جميع المستخدمين في قاعدة البيانات (JSON)
+        [HttpGet]
+        public async Task<IActionResult> GetAllUsers()
+        {
+            var users = _userManager.Users.ToList();
+            var usersList = new List<object>();
+
+            foreach (var user in users)
+            {
+                var roles = await _userManager.GetRolesAsync(user);
+                var claims = await _userManager.GetClaimsAsync(user);
+                
+                usersList.Add(new
+                {
+                    Id = user.Id,
+                    FullName = user.FullName,
+                    Email = user.Email,
+                    UserName = user.UserName,
+                    PhoneNumber = user.PhoneNumber,
+                    Address = user.Address,
+                    EmailConfirmed = user.EmailConfirmed,
+                    Roles = roles,
+                    Claims = claims.Select(c => new { Type = c.Type, Value = c.Value }).ToList(),
+                    CreatedAt = user.ConcurrencyStamp // This is a placeholder, actual creation date isn't stored
+                });
+            }
+
+            return Json(new
+            {
+                TotalUsers = users.Count,
+                Users = usersList
+            });
         }
 
         [Authorize]
@@ -212,7 +252,7 @@ namespace E_LapShop.Controllers
                 new { token = token, email = email }, Request.Scheme);
 
             // Send email with reset link
-            var emailSent = await _emailService.SendPasswordResetEmailAsync(email, resetLink);
+            var emailSent = await _emailService.SendPasswordResetEmailAsync(email, resetLink!);
             
             if (emailSent)
             {

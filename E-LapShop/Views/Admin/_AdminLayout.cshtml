@@ -9,6 +9,8 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
@@ -274,15 +276,85 @@
         #growthChartContainer {
             height: 280px;
         }
+        /* Mobile Responsive Adjustments */
+        @media (max-width: 767.98px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                right: -100%;
+                z-index: 1040;
+                width: 280px;
+                transition: right 0.3s ease-in-out;
+            }
+            .sidebar.show {
+                right: 0;
+            }
+            .main-content {
+                padding-top: 60px; /* Space for mobile header */
+            }
+            .stats-card {
+                margin-bottom: 15px;
+            }
+            .sales-bars {
+                height: 180px;
+            }
+            .bar-container {
+                width: 20px;
+            }
+            .bar-label {
+                font-size: 10px;
+            }
+            /* Settings Tabs responsive */
+            .nav-tabs {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding-bottom: 5px;
+            }
+            .nav-tabs .nav-link {
+                white-space: nowrap;
+            }
+            /* Backdrop for mobile sidebar */
+            .sidebar-backdrop {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+                background-color: rgba(0,0,0,0.5);
+                z-index: 1030;
+                display: none;
+            }
+            .sidebar-backdrop.show {
+                display: block;
+            }
+        }
     </style>
 </head>
 <body>
+    <!-- Mobile Header (Visible only on mobile) -->
+    <header class="navbar navbar-dark d-md-none" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); position: fixed; top: 0; right: 0; left: 0; z-index: 1030; padding: 10px 15px;">
+        <button class="navbar-toggler d-md-none collapsed" type="button" onclick="toggleMobileSidebar()" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <span class="navbar-brand mb-0 h1 text-white mx-auto"><i class="fas fa-couch me-2"></i>الإدارة</span>
+    </header>
+
+    <!-- Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar()"></div>
+
     <div class="container-fluid">
         <div class="row">
             <!-- Sidebar -->
-            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
-                <div class="position-sticky pt-3">
-                    <div class="text-center mb-4">
+            <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3 pb-5 h-100 overflow-auto">
+                    <!-- Close button for mobile -->
+                    <div class="d-md-none text-start px-3 mb-2">
+                        <button type="button" class="btn-close btn-close-white" onclick="toggleMobileSidebar()"></button>
+                    </div>
+
+                    <div class="text-center mb-4 d-none d-md-block">
                         <h4 class="text-white">
                             <i class="fas fa-couch me-2"></i>
                             لوحة تحكم الأثاث
@@ -319,17 +391,17 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Coupons" ? "active" : "")" 
+                               href="@Url.Action("Coupons", "Admin")">
+                                <i class="fas fa-ticket-alt me-2"></i>
+                                إدارة الكوبونات
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Users" ? "active" : "")" 
                                href="@Url.Action("Users", "Admin")">
                                 <i class="fas fa-users me-2"></i>
                                 إدارة المستخدمين
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Sales" ? "active" : "")" 
-                               href="@Url.Action("Sales", "Admin")">
-                                <i class="fas fa-chart-line me-2"></i>
-                                تقارير المبيعات
                             </a>
                         </li>
                         <li class="nav-item">
@@ -343,7 +415,7 @@
                     
                     <hr class="text-white-50 my-3">
                     
-                    <ul class="nav flex-column">
+                    <ul class="nav flex-column mb-5">
                         <li class="nav-item">
                             <a class="nav-link" href="@Url.Action("Index", "Furni")">
                                 <i class="fas fa-home me-2"></i>
@@ -364,13 +436,19 @@
 
             <!-- Main content -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-                <!-- Top Navigation -->
+                <!-- Top Navigation (Mobile title and language toggle) -->
                 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                    <h1 class="h2">@ViewBag.Title</h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
+                    <h1 class="h2 fs-4 fs-md-2">@ViewBag.Title</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0 mt-2 mt-md-0">
                         <div class="btn-group me-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="languageToggle" onclick="toggleLanguage()">
+                                <i class="fas fa-language me-1"></i>
+                                <span id="languageText">English</span>
+                            </button>
+                        </div>
+                        <div class="btn-group me-2 d-none d-sm-flex">
                             <span class="navbar-text">
-                                مرحباً، @(User.Identity?.Name ?? "Admin")
+                                <span id="welcomeText">مرحباً،</span> @(User.Identity?.Name ?? "Admin")
                             </span>
                         </div>
                     </div>
@@ -385,6 +463,445 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
+    <!-- Mobile Sidebar Toggle -->
+    <script>
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebarMenu');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            sidebar.classList.toggle('show');
+            backdrop.classList.toggle('show');
+        }
+    </script>
+    
+    <!-- Language Toggle Script -->
+    <script>
+        // تخزين النصوص بكلا اللغتين
+        const translations = {
+            ar: {
+                welcome: "مرحباً،",
+                languageButton: "English",
+                dashboard: "لوحة التحكم",
+                products: "إدارة المنتجات",
+                orders: "إدارة الطلبات",
+                categories: "إدارة الفئات",
+                users: "إدارة المستخدمين",
+                settings: "الإعدادات",
+                logout: "تسجيل الخروج",
+                home: "الرئيسية",
+                addProduct: "إضافة منتج جديد",
+                viewOrders: "عرض الطلبات",
+                manageCategories: "إدارة الفئات",
+                manageUsers: "إدارة المستخدمين",
+                // إحصائيات Dashboard
+                totalOrders: "إجمالي الطلبات",
+                totalSales: "إجمالي المبيعات",
+                totalProducts: "إجمالي المنتجات",
+                totalCustomers: "إجمالي العملاء",
+                salesStats: "إحصائيات المبيعات",
+                categoryDistribution: "توزيع الفئات",
+                monthlyGrowth: "النمو الشهري",
+                recentOrders: "الطلبات الأخيرة",
+                lowStockProducts: "منتجات قليلة المخزون",
+                // أزرار التحكم
+                refresh: "تحديث",
+                export: "تصدير",
+                filter: "فلتر",
+                search: "بحث",
+                add: "إضافة",
+                edit: "تعديل",
+                delete: "حذف",
+                view: "عرض",
+                // فترات زمنية
+                last6months: "آخر 6 أشهر",
+                last12months: "آخر 12 شهر",
+                last3months: "آخر 3 أشهر",
+                thisyear: "هذا العام",
+                // حالات الطلبات
+                pending: "في الانتظار",
+                processing: "قيد المعالجة",
+                shipped: "تم الشحن",
+                delivered: "تم التسليم",
+                cancelled: "ملغي",
+                // عملة
+                currency: "جنيه",
+                // رسائل
+                noData: "لا توجد بيانات",
+                loading: "جاري التحميل...",
+                success: "تم بنجاح",
+                error: "حدث خطأ",
+                confirm: "تأكيد",
+                cancel: "إلغاء"
+            },
+            en: {
+                welcome: "Welcome,",
+                languageButton: "العربية",
+                dashboard: "Dashboard",
+                products: "Manage Products",
+                orders: "Manage Orders",
+                categories: "Manage Categories",
+                users: "Manage Users",
+                settings: "Settings",
+                logout: "Logout",
+                home: "Home",
+                addProduct: "Add New Product",
+                viewOrders: "View Orders",
+                manageCategories: "Manage Categories",
+                manageUsers: "Manage Users",
+                // Dashboard Statistics
+                totalOrders: "Total Orders",
+                totalSales: "Total Sales",
+                totalProducts: "Total Products",
+                totalCustomers: "Total Customers",
+                salesStats: "Sales Statistics",
+                categoryDistribution: "Category Distribution",
+                monthlyGrowth: "Monthly Growth",
+                recentOrders: "Recent Orders",
+                lowStockProducts: "Low Stock Products",
+                // Control Buttons
+                refresh: "Refresh",
+                export: "Export",
+                filter: "Filter",
+                search: "Search",
+                add: "Add",
+                edit: "Edit",
+                delete: "Delete",
+                view: "View",
+                // Time Periods
+                last6months: "Last 6 Months",
+                last12months: "Last 12 Months",
+                last3months: "Last 3 Months",
+                thisyear: "This Year",
+                // Order Status
+                pending: "Pending",
+                processing: "Processing",
+                shipped: "Shipped",
+                delivered: "Delivered",
+                cancelled: "Cancelled",
+                // Currency
+                currency: "EGP",
+                // Messages
+                noData: "No Data Available",
+                loading: "Loading...",
+                success: "Success",
+                error: "Error",
+                confirm: "Confirm",
+                cancel: "Cancel"
+            }
+        };
+
+        // اللغة الحالية
+        let currentLanguage = localStorage.getItem('adminLanguage') || 'ar';
+
+        // تطبيق اللغة عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            applyLanguage(currentLanguage);
+        });
+
+        // دالة تبديل اللغة
+        function toggleLanguage() {
+            currentLanguage = currentLanguage === 'ar' ? 'en' : 'ar';
+            localStorage.setItem('adminLanguage', currentLanguage);
+            applyLanguage(currentLanguage);
+        }
+
+        // دالة تطبيق اللغة
+        function applyLanguage(lang) {
+            const isArabic = lang === 'ar';
+            
+            // تغيير اتجاه الصفحة
+            document.documentElement.setAttribute('lang', lang);
+            document.documentElement.setAttribute('dir', isArabic ? 'rtl' : 'ltr');
+            
+            // تغيير Bootstrap CSS
+            const bootstrapLink = document.querySelector('link[href*="bootstrap"]');
+            if (bootstrapLink) {
+                bootstrapLink.href = isArabic 
+                    ? 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css'
+                    : 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';
+            }
+            
+            // تحديث النصوص
+            const elements = {
+                'welcomeText': translations[lang].welcome,
+                'languageText': translations[lang].languageButton
+            };
+            
+            Object.keys(elements).forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.textContent = elements[id];
+                }
+            });
+            
+            // تحديث نصوص القائمة الجانبية
+            updateSidebarTexts(lang);
+            
+            // تحديث نصوص الأزرار السريعة
+            updateQuickActionButtons(lang);
+            
+            // تحديث نصوص Dashboard
+            updateDashboardTexts(lang);
+            
+            // تحديث عناوين الصفحات
+            updatePageTitles(lang);
+            
+            // تحديث أزرار التحكم
+            updateControlButtons(lang);
+        }
+
+        // تحديث نصوص القائمة الجانبية
+        function updateSidebarTexts(lang) {
+            // خريطة شاملة للنصوص بكلا اللغتين
+            const textMappings = {
+                // العربية إلى الإنجليزية والعكس
+                'الرئيسية': 'Home',
+                'Home': 'الرئيسية',
+                'إدارة المنتجات': 'Manage Products',
+                'Manage Products': 'إدارة المنتجات',
+                'إدارة الطلبات': 'Manage Orders',
+                'Manage Orders': 'إدارة الطلبات',
+                'إدارة الفئات': 'Manage Categories',
+                'Manage Categories': 'إدارة الفئات',
+                'إدارة المستخدمين': 'Manage Users',
+                'Manage Users': 'إدارة المستخدمين',
+                'الإعدادات': 'Settings',
+                'Settings': 'الإعدادات',
+                'تسجيل الخروج': 'Logout',
+                'Logout': 'تسجيل الخروج'
+            };
+            
+            // النصوص المستهدفة حسب اللغة
+            const targetTexts = {
+                'ar': {
+                    'Home': 'الرئيسية',
+                    'Manage Products': 'إدارة المنتجات',
+                    'Manage Orders': 'إدارة الطلبات',
+                    'Manage Categories': 'إدارة الفئات',
+                    'Manage Users': 'إدارة المستخدمين',
+                    'Settings': 'الإعدادات',
+                    'Logout': 'تسجيل الخروج'
+                },
+                'en': {
+                    'الرئيسية': 'Home',
+                    'إدارة المنتجات': 'Manage Products',
+                    'إدارة الطلبات': 'Manage Orders',
+                    'إدارة الفئات': 'Manage Categories',
+                    'إدارة المستخدمين': 'Manage Users',
+                    'الإعدادات': 'Settings',
+                    'تسجيل الخروج': 'Logout'
+                }
+            };
+            
+            document.querySelectorAll('.sidebar .nav-link').forEach(link => {
+                const currentText = link.textContent.trim();
+                const targetText = targetTexts[lang][currentText];
+                
+                if (targetText) {
+                    const icon = link.querySelector('i');
+                    if (icon) {
+                        link.innerHTML = icon.outerHTML + ' ' + targetText;
+                    } else {
+                        link.textContent = targetText;
+                    }
+                }
+            });
+        }
+
+        // تحديث نصوص الأزرار السريعة
+        function updateQuickActionButtons(lang) {
+            // خريطة شاملة للأزرار
+            const targetTexts = {
+                'ar': {
+                    'Add New Product': 'إضافة منتج جديد',
+                    'View Orders': 'عرض الطلبات',
+                    'Manage Categories': 'إدارة الفئات',
+                    'Manage Users': 'إدارة المستخدمين'
+                },
+                'en': {
+                    'إضافة منتج جديد': 'Add New Product',
+                    'عرض الطلبات': 'View Orders',
+                    'إدارة الفئات': 'Manage Categories',
+                    'إدارة المستخدمين': 'Manage Users'
+                }
+            };
+            
+            document.querySelectorAll('.btn').forEach(button => {
+                // تجاهل زر تبديل اللغة
+                if (button.id === 'languageToggle') return;
+                
+                const currentText = button.textContent.trim();
+                const targetText = targetTexts[lang][currentText];
+                
+                if (targetText) {
+                    const icon = button.querySelector('i');
+                    if (icon) {
+                        button.innerHTML = icon.outerHTML + ' ' + targetText;
+                    } else {
+                        button.textContent = targetText;
+                    }
+                }
+            });
+        }
+
+        // تحديث نصوص Dashboard
+        function updateDashboardTexts(lang) {
+            // إحصائيات سريعة
+            const statsTexts = {
+                'ar': {
+                    'Total Orders': 'إجمالي الطلبات',
+                    'Total Sales': 'إجمالي المبيعات',
+                    'Total Products': 'إجمالي المنتجات',
+                    'Total Customers': 'إجمالي العملاء',
+                    'Sales Statistics': 'إحصائيات المبيعات',
+                    'Category Distribution': 'توزيع الفئات',
+                    'Monthly Growth': 'النمو الشهري',
+                    'Recent Orders': 'الطلبات الأخيرة',
+                    'Low Stock Products': 'منتجات قليلة المخزون'
+                },
+                'en': {
+                    'إجمالي الطلبات': 'Total Orders',
+                    'إجمالي المبيعات': 'Total Sales',
+                    'إجمالي المنتجات': 'Total Products',
+                    'إجمالي العملاء': 'Total Customers',
+                    'إحصائيات المبيعات': 'Sales Statistics',
+                    'توزيع الفئات': 'Category Distribution',
+                    'النمو الشهري': 'Monthly Growth',
+                    'الطلبات الأخيرة': 'Recent Orders',
+                    'منتجات قليلة المخزون': 'Low Stock Products'
+                }
+            };
+
+            // تحديث عناوين الإحصائيات
+            document.querySelectorAll('h4, h5, .card-title').forEach(element => {
+                const currentText = element.textContent.trim();
+                const targetText = statsTexts[lang][currentText];
+                if (targetText) {
+                    const icon = element.querySelector('i');
+                    if (icon) {
+                        element.innerHTML = icon.outerHTML + ' ' + targetText;
+                    } else {
+                        element.textContent = targetText;
+                    }
+                }
+            });
+
+            // تحديث نصوص البطاقات
+            document.querySelectorAll('.stats-card h6, .card-header h5').forEach(element => {
+                const currentText = element.textContent.trim();
+                const targetText = statsTexts[lang][currentText];
+                if (targetText) {
+                    element.textContent = targetText;
+                }
+            });
+        }
+
+        // تحديث عناوين الصفحات
+        function updatePageTitles(lang) {
+            const titleTexts = {
+                'ar': {
+                    'Dashboard': 'لوحة التحكم',
+                    'Manage Products': 'إدارة المنتجات',
+                    'Manage Orders': 'إدارة الطلبات',
+                    'Manage Categories': 'إدارة الفئات',
+                    'Manage Users': 'إدارة المستخدمين',
+                    'Settings': 'الإعدادات'
+                },
+                'en': {
+                    'لوحة التحكم': 'Dashboard',
+                    'إدارة المنتجات': 'Manage Products',
+                    'إدارة الطلبات': 'Manage Orders',
+                    'إدارة الفئات': 'Manage Categories',
+                    'إدارة المستخدمين': 'Manage Users',
+                    'الإعدادات': 'Settings'
+                }
+            };
+
+            // تحديث عنوان الصفحة الرئيسي
+            const mainTitle = document.querySelector('h1.h2, .h2');
+            if (mainTitle) {
+                const currentText = mainTitle.textContent.trim();
+                const targetText = titleTexts[lang][currentText];
+                if (targetText) {
+                    mainTitle.textContent = targetText;
+                }
+            }
+        }
+
+        // تحديث أزرار التحكم
+        function updateControlButtons(lang) {
+            const buttonTexts = {
+                'ar': {
+                    'Refresh': 'تحديث',
+                    'Export': 'تصدير',
+                    'Filter': 'فلتر',
+                    'Search': 'بحث',
+                    'Add': 'إضافة',
+                    'Edit': 'تعديل',
+                    'Delete': 'حذف',
+                    'View': 'عرض',
+                    'Last 6 Months': 'آخر 6 أشهر',
+                    'Last 12 Months': 'آخر 12 شهر',
+                    'Last 3 Months': 'آخر 3 أشهر',
+                    'This Year': 'هذا العام'
+                },
+                'en': {
+                    'تحديث': 'Refresh',
+                    'تصدير': 'Export',
+                    'فلتر': 'Filter',
+                    'بحث': 'Search',
+                    'إضافة': 'Add',
+                    'تعديل': 'Edit',
+                    'حذف': 'Delete',
+                    'عرض': 'View',
+                    'آخر 6 أشهر': 'Last 6 Months',
+                    'آخر 12 شهر': 'Last 12 Months',
+                    'آخر 3 أشهر': 'Last 3 Months',
+                    'هذا العام': 'This Year'
+                }
+            };
+
+            // تحديث أزرار التحكم
+            document.querySelectorAll('button:not(#languageToggle), select option').forEach(element => {
+                const currentText = element.textContent.trim();
+                const targetText = buttonTexts[lang][currentText];
+                if (targetText) {
+                    const icon = element.querySelector('i');
+                    if (icon) {
+                        element.innerHTML = icon.outerHTML + ' ' + targetText;
+                    } else {
+                        element.textContent = targetText;
+                    }
+                }
+            });
+
+            // تحديث placeholder للبحث
+            document.querySelectorAll('input[placeholder]').forEach(input => {
+                const currentPlaceholder = input.getAttribute('placeholder');
+                if (currentPlaceholder) {
+                    const targetPlaceholder = buttonTexts[lang][currentPlaceholder];
+                    if (targetPlaceholder) {
+                        input.setAttribute('placeholder', targetPlaceholder);
+                    }
+                }
+            });
+        }
+
+        // دالة مساعدة لترجمة نص محدد
+        function translateText(text, lang) {
+            return translations[lang][text] || text;
+        }
+
+        // دالة لترجمة جميع العناصر بـ data-translate
+        function translateDataElements(lang) {
+            document.querySelectorAll('[data-translate]').forEach(element => {
+                const key = element.getAttribute('data-translate');
+                const translatedText = translateText(key, lang);
+                if (translatedText !== key) {
+                    element.textContent = translatedText;
+                }
+            });
+        }
+    </script>
     @RenderSection("Scripts", required: false)
 </body>
 </html>
